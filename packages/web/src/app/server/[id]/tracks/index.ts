@@ -1,4 +1,4 @@
-import { trackEvent } from '@/utils';
+import { trackEvent } from '@/utils/track';
 import { ClientType, PlatformType } from '../interfaces';
 export interface InstallationTrackParams {
   relation?: 'npm' | 'json';
@@ -8,5 +8,8 @@ export interface InstallationTrackParams {
 }
 
 export const trackInstallation = (params: InstallationTrackParams) => {
-  trackEvent('mcp_installation_click', { ...params });
+  trackEvent('mcp_installation_click', {
+    click_name: params.click_name,
+    relation: params.relation,
+  });
 };

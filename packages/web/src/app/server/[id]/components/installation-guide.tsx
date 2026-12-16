@@ -18,6 +18,7 @@ import { getPackageName, generateCursorDeeplink, generateMCPConfig, formatServer
 import toast from "react-hot-toast";
 import { ClientType, PlatformType } from "../interfaces";
 import { trackInstallation } from "../tracks";
+import { startTask, track } from "@/utils/site-events";
 
 const CLI_PACKAGE_NAME = "@mcp_hub_org/cli@latest";
 
@@ -287,18 +288,28 @@ export const InstallationGuide: FC<InstallationGuideProps> = ({ server }) => {
   }, [activeOS, server.qualified_name, envArgsStr]);
 
   // 复制命令到剪贴板
-  const copyToClipboard = (text: string, successMessage: string) => {
-    void navigator.clipboard.writeText(text);
+  const copyToClipboard = async (text: string, successMessage: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      toast.error("复制失败，请手动复制配置");
+      return;
+    }
+    track('export', {
+      capability: 'mcp', operation: 'copy',
+      format: activeFormat === 'json' ? 'json' : 'npm',
+    });
     toast.success(successMessage);
   };
 
   // 处理一键安装到Cursor
   const handleOneClickInstall = async () => {
-    debugger;
+    trackInstallation({ client: 'cursor', click_name: 'one_click_install' });
+    const finish = startTask('cursor_handoff');
     try {
       // 验证必要参数
       if (!server?.qualified_name) {
-        console.error("Server qualified_name is missing:", server);
+        finish('missing_server');
         toast.error("服务器信息未完全加载，请稍后再试");
         return;
       }
@@ -309,7 +320,7 @@ export const InstallationGuide: FC<InstallationGuideProps> = ({ server }) => {
         try {
           envConfig = JSON.parse(envArgsStr) as Record<string, string>;
         } catch (error) {
-          console.error("Invalid env config JSON:", error);
+          finish('invalid_config');
           toast.error("环境变量配置格式错误");
           return;
         }
@@ -317,42 +328,38 @@ export const InstallationGuide: FC<InstallationGuideProps> = ({ server }) => {
 
       // 生成MCP配置
       const mcpConfig = generateMCPConfig(server.qualified_name, envConfig, activeOS);
-      console.log("Generated MCP config:", mcpConfig);
 
       // 格式化服务器名称
       const serverName = formatServerNameForDeeplink(server.qualified_name, server.display_name);
-      console.log("Formatted server name:", serverName);
 
       // 验证生成的参数
       if (!serverName || !serverName.trim()) {
-        console.error("Server name is empty after formatting");
+        finish('config_failed');
         toast.error("服务器名称格式化失败，请稍后再试");
         return;
       }
 
       if (!mcpConfig || Object.keys(mcpConfig).length === 0) {
-        console.error("MCP config is empty");
+        finish('config_failed');
         toast.error("MCP配置生成失败，请稍后再试");
         return;
       }
 
       // 生成深链接
       const deeplink = generateCursorDeeplink(serverName, mcpConfig);
-      console.log("Generated deeplink:", deeplink);
 
       // 打开深链接
       const success = await openCursorDeeplink(deeplink);
 
       if (success) {
+        finish();
         toast.success("正在打开Cursor进行安装...");
-        trackInstallation({
-          client: "cursor",
-          click_name: "one_click_install",
-        });
       } else {
+        finish('handoff_failed');
         toast.error("无法打开Cursor，请检查是否已安装Cursor");
       }
     } catch (error) {
+      finish('config_failed');
       console.error("One-click install failed:", error);
       toast.error("一键安装失败，请使用手动安装方式");
     }
@@ -379,11 +386,14 @@ export const InstallationGuide: FC<InstallationGuideProps> = ({ server }) => {
   const showConnectForm = isStdio && envsKeys.length > 0 && !hasClickConnect;
 
   const handleConnect = () => {
+    trackInstallation({ click_name: 'connect' });
+    const finish = startTask('configure');
     try {
       // 验证所有表单字段都有值
       const isValid = envsKeys.every((key) => formValues[key]);
 
       if (!isValid) {
+        finish('invalid_config');
         throw new Error("请填写所有必填项");
       }
 
@@ -392,12 +402,9 @@ export const InstallationGuide: FC<InstallationGuideProps> = ({ server }) => {
       // 验证 JSON 格式
       JSON.parse(envArgs);
 
-      trackInstallation({
-        click_name: "connect",
-      });
-
       setEnvArgsStr(envArgs);
       setHasClickConnect(true);
+      finish();
 
       // 更新本地存储
       const updatedCache = {
@@ -407,12 +414,13 @@ export const InstallationGuide: FC<InstallationGuideProps> = ({ server }) => {
 
       localStorage.setItem("server_envs", JSON.stringify(updatedCache));
     } catch (error) {
+      finish('config_failed');
       console.error("handleConnect error:", error);
     }
   };
 
   return (
-    <div className="mb-8">
+    <div className="mb-8" data-clarity-mask="true">
       <h2 className="flex items-center text-lg font-medium mb-4">
         <svg
           className="w-5 h-5 mr-2 text-blue-500"

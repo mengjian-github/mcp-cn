@@ -20,8 +20,8 @@ export default {
     const url = new URL(request.url);
     const pathname = url.pathname;
 
-    // 只处理API请求
-    if (!pathname.startsWith('/api/')) {
+    // 事件由站点自身的 Next.js Worker 处理，不缓存也不转发到 Vercel。
+    if (pathname === '/api/_site/events' || !pathname.startsWith('/api/')) {
       return fetch(request);
     }
 

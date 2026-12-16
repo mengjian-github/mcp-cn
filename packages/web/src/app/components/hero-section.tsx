@@ -19,6 +19,9 @@ interface HeroSectionProps {
   stats: StatItem[];
   searchTerm: string;
   onSearchChange: (value: string) => void;
+  categories?: string[];
+  activeCategory?: string;
+  onCategoryChange?: (value: string) => void;
 }
 
 export const HeroSection: FC<HeroSectionProps> = ({
@@ -27,6 +30,9 @@ export const HeroSection: FC<HeroSectionProps> = ({
   stats,
   searchTerm,
   onSearchChange,
+  categories = [],
+  activeCategory = "全部",
+  onCategoryChange,
 }) => {
   const [isVisible, setIsVisible] = useState(true);
 
@@ -189,6 +195,25 @@ export const HeroSection: FC<HeroSectionProps> = ({
                 </motion.button>
               </div>
               
+              {/* 分类筛选 */}
+              {categories.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2 mt-4" role="group" aria-label="按分类筛选 MCP 服务器">
+                  {categories.map((category) => (
+                    <button
+                      key={category}
+                      onClick={() => onCategoryChange?.(category)}
+                      className={`px-3 py-1.5 rounded-full text-sm font-medium border transition-colors duration-200 ${
+                        activeCategory === category
+                          ? "bg-blue-600 text-white border-blue-600 shadow"
+                          : "bg-white/70 text-gray-700 border-gray-200/60 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-600"
+                      }`}
+                    >
+                      {category}
+                    </button>
+                  ))}
+                </div>
+              )}
+
               {/* 搜索提示 */}
               <div className="flex items-center gap-2 mt-3 text-sm text-gray-500">
                 <span>热门搜索:</span>

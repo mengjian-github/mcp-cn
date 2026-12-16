@@ -10,6 +10,7 @@ import { OneClickInstallBanner } from "./components/one-click-install-banner";
 
 export default function HomePage() {
   const [searchTerm, setSearchTerm] = useState("");
+  const [activeCategory, setActiveCategory] = useState("全部");
   const [theme] = useState<"dark" | "light">("light");
   const { servers, loading, error, fetchServers } = useServerStore();
 
@@ -46,19 +47,35 @@ export default function HomePage() {
 
   const handleClearFilters = () => {
     setSearchTerm("");
+    setActiveCategory("全部");
   };
 
   const filteredServers = servers.filter(
     (server) =>
-      searchTerm === "" ||
-      (getPackageName(server.package_url) || "")
-        .toLowerCase()
-        .includes(searchTerm.toLowerCase()) ||
-      (server.display_name || "")
-        .toLowerCase()
-        .includes(searchTerm.toLowerCase()) ||
-      server.description.toLowerCase().includes(searchTerm.toLowerCase()),
+      (searchTerm === "" ||
+        (getPackageName(server.package_url) || "")
+          .toLowerCase()
+          .includes(searchTerm.toLowerCase()) ||
+        (server.display_name || "")
+          .toLowerCase()
+          .includes(searchTerm.toLowerCase()) ||
+        server.description.toLowerCase().includes(searchTerm.toLowerCase())) &&
+      (activeCategory === "全部" ||
+        (server.tag || "").split(",").some((t) => t.trim() === activeCategory)),
   );
+
+  // 从所有服务器的标签中归纳分类，供首屏分类筛选使用
+  const categories = [
+    "全部",
+    ...Array.from(
+      new Set(
+        servers
+          .flatMap((server) => (server.tag || "").split(","))
+          .map((t) => t.trim())
+          .filter(Boolean),
+      ),
+    ),
+  ].slice(0, 11);
 
   // 直接根据数据库标记统计国内服务
   const domesticServers = servers.filter(server => server.is_domestic === true);
@@ -226,6 +243,9 @@ export default function HomePage() {
           stats={stats}
           searchTerm={searchTerm}
           onSearchChange={setSearchTerm}
+          categories={categories}
+          activeCategory={activeCategory}
+          onCategoryChange={setActiveCategory}
         />
 
         <section className="relative z-10 bg-white/70 backdrop-blur-sm border-t border-gray-200/40">

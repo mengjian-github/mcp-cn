@@ -145,6 +145,13 @@ export const ContentArea: FC<ContentAreaProps> = ({
 
   return (
     <div className="py-8 w-full bg-transparent flex-1">
+      {/* 人工验证说明：每个条目均经人工核对 */}
+      <div className="mb-8 p-4 bg-blue-50/70 border border-blue-200/60 rounded-xl text-sm text-gray-700">
+        <span className="font-semibold text-blue-800">人工验证说明：</span>
+        以下每个 MCP 服务器条目均为真实开源项目，已人工核对其来源为官方或活跃维护的开源仓库，
+        描述与安装配置均以项目官方文档为准。标记为需环境变量的条目，请在安装时填入你自己的密钥。
+      </div>
+
       {/* 国内服务 */}
       {domesticServers.length > 0 && (
         <ServerGrid servers={domesticServers} title="🇨🇳 国内服务" />

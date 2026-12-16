@@ -22,19 +22,19 @@ async function getAllServers() {
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = 'https://mcp-cn.com';
   const servers = await getAllServers();
-  
-  // 基础页面
+
+  // 静态页面使用真实的最后内容变更日期，而非构建时间
   const staticPages: MetadataRoute.Sitemap = [
     {
       url: baseUrl,
-      lastModified: new Date(),
+      lastModified: '2026-12-01',
       changeFrequency: 'daily',
       priority: 1.0,
     },
     {
       url: `${baseUrl}/playground`,
-      lastModified: new Date(),
-      changeFrequency: 'weekly', 
+      lastModified: '2026-12-16',
+      changeFrequency: 'weekly',
       priority: 0.8,
     },
   ];
@@ -49,7 +49,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     };
   });
 
-  // 分类页面 (如果有分类功能)
+  // 分类页面 (如果有分类功能) — 随服务器数据的更新时间变化
   const categoriesSet = new Set(servers.map((server: any) => server.tag).filter(Boolean));
   const categories = Array.from(categoriesSet) as string[];
   const categoryPages: MetadataRoute.Sitemap = categories.map((category: string) => ({

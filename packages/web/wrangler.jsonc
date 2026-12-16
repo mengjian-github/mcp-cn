@@ -1,0 +1,34 @@
+{
+  "name": "mcp-cn",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "mcp-cn-events",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "env": {
+    "preview": {
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "mcp-cn-events",
+          "database_id": "00000000-0000-0000-0000-000000000000",
+          "migrations_dir": "migrations"
+        }
+      ]
+    },
+    "production": {
+      "name": "mcp-cn",
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "mcp-cn-events",
+          "database_id": "00000000-0000-0000-0000-000000000000",
+          "migrations_dir": "migrations"
+        }
+      ]
+    }
+  }
+}

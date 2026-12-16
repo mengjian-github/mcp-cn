@@ -123,6 +123,9 @@ export default function HomePage() {
 
   return (
     <>
+      {/* 首页自引用 canonical（React 19 会将其提升到 head） */}
+      <link rel="canonical" href="https://mcp-cn.com" />
+
       {/* 增强的结构化数据 */}
       <script
         type="application/ld+json"

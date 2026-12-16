@@ -36,6 +36,38 @@ const nextConfig = {
 
   // 安全头和缓存策略
   async headers() {
+    const analyticsHeaders = [];
+    if (process.env.NEXT_PUBLIC_BUILD_ENV === 'production') {
+      // Preserve Next's inline hydration and the existing Monaco loader. Limit
+      // external scripts and connections without restricting service logos or guides.
+      const scripts = [
+        "'self'", "'unsafe-inline'", 'https://cdn.jsdelivr.net',
+        'https://www.googletagmanager.com', 'https://www.clarity.ms',
+        'https://scripts.clarity.ms', 'https://static.cloudflareinsights.com',
+        'https://plausible.shipsolo.io',
+      ];
+      const connections = [
+        "'self'", 'https://cdn.jsdelivr.net',
+        'https://www.googletagmanager.com', 'https://www.google-analytics.com',
+        'https://region1.google-analytics.com', 'https://analytics.google.com',
+        'https://region1.analytics.google.com', 'https://*.clarity.ms',
+        'https://c.bing.com', 'https://cloudflareinsights.com',
+        'https://plausible.shipsolo.io',
+      ];
+      const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL;
+      if (supabase && /^https:\/\/[a-z0-9.-]+\/?$/i.test(supabase)) {
+        const origin = new URL(supabase).origin;
+        connections.push(origin, origin.replace('https:', 'wss:'));
+      }
+      analyticsHeaders.push({
+        key: 'Content-Security-Policy',
+        value: [
+          `script-src ${scripts.join(' ')}`,
+          `connect-src ${connections.join(' ')}`,
+          "worker-src 'self' blob:",
+        ].join('; '),
+      });
+    }
     return [
       // HTML 文件短缓存策略 - 防止缓存旧版本的资源引用
       {
@@ -59,6 +91,7 @@ const nextConfig = {
       {
         source: '/(.*)',
         headers: [
+          ...analyticsHeaders,
           {
             key: 'X-Frame-Options',
             value: 'DENY',

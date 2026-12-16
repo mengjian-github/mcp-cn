@@ -12,6 +12,7 @@ import { Toaster } from "@/components/toaster";
 import { Theme } from "@radix-ui/themes";
 import { Providers } from "../components/providers";
 import VersionChecker from "@/components/VersionChecker";
+import { SiteAnalytics } from "@/components/site-analytics";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -225,6 +226,7 @@ export default function RootLayout({
       </head>
       <body className={inter.className}>
         <Providers>
+          <SiteAnalytics />
           <Theme appearance="light" accentColor="blue">
             <div className="min-h-screen flex flex-col">
               <Header />

@@ -51,7 +51,6 @@ export const metadata: Metadata = {
   },
   metadataBase: new URL("https://mcp-cn.com"),
   alternates: {
-    canonical: "/",
     languages: {
       "zh-CN": "/",
     },

@@ -229,7 +229,10 @@ const ServerDetailPage: FC = () => {
           })
         }}
       />
-      
+
+      {/* 详情页自引用 canonical（React 19 会将其提升到 head） */}
+      <link rel="canonical" href={`https://mcp-cn.com/server/${serverId}`} />
+
       <div className="min-h-[calc(100vh-105px)] bg-slate-50">
         <div className="max-w-6xl mx-auto px-4 py-6 md:px-6">
           <Breadcrumb server={server} onBackToHome={handleBackToHome} />

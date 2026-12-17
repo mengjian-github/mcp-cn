@@ -85,15 +85,25 @@ class FileOperationsServer {
     // 处理工具调用
     this.server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const { name, arguments: args } = request.params;
+      const getStringArgument = (key: 'path' | 'content'): string => {
+        const value = args?.[key];
+        if (typeof value !== 'string') {
+          throw new Error(`Missing or invalid string argument: ${key}`);
+        }
+        return value;
+      };
 
       try {
         switch (name) {
           case 'read_file':
-            return await this.readFile(args.path);
+            return await this.readFile(getStringArgument('path'));
           case 'write_file':
-            return await this.writeFile(args.path, args.content);
+            return await this.writeFile(
+              getStringArgument('path'),
+              getStringArgument('content')
+            );
           case 'list_directory':
-            return await this.listDirectory(args.path);
+            return await this.listDirectory(getStringArgument('path'));
           default:
             throw new Error(`Unknown tool: ${name}`);
         }

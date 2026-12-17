@@ -87,6 +87,10 @@ class FileOperationsServer {
       const { name, arguments: args } = request.params;
 
       try {
+        if (!args) {
+          throw new Error('Missing tool arguments');
+        }
+
         switch (name) {
           case 'read_file':
             return await this.readFile(args.path);

@@ -92,12 +92,27 @@ class FileOperationsServer {
         }
 
         switch (name) {
-          case 'read_file':
+          case 'read_file': {
+            if (typeof args.path !== 'string') {
+              throw new Error('Invalid path: expected a string');
+            }
             return await this.readFile(args.path);
-          case 'write_file':
+          }
+          case 'write_file': {
+            if (typeof args.path !== 'string') {
+              throw new Error('Invalid path: expected a string');
+            }
+            if (typeof args.content !== 'string') {
+              throw new Error('Invalid content: expected a string');
+            }
             return await this.writeFile(args.path, args.content);
-          case 'list_directory':
+          }
+          case 'list_directory': {
+            if (typeof args.path !== 'string') {
+              throw new Error('Invalid path: expected a string');
+            }
             return await this.listDirectory(args.path);
+          }
           default:
             throw new Error(`Unknown tool: ${name}`);
         }

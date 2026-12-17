@@ -1,74 +1,71 @@
 import { supabase } from '@/lib/supabase';
-import { GetMcpToolResponse } from "@/types/server";
-import { NextRequest, NextResponse } from "next/server";
-/**
- * 获取服务器详情
- * 复制自McpServerService的getMcpServerDetails函数
- */
+import { NextRequest, NextResponse } from 'next/server';
+
+const headers = {
+  'Cache-Control': 'no-cache, no-store, must-revalidate',
+  Pragma: 'no-cache',
+  Expires: '0',
+};
+
+function toolsError() {
+  return NextResponse.json(
+    { code: 500, message: '工具加载失败，请稍后重试。' },
+    { status: 500, headers }
+  );
+}
+
+/** 获取服务器工具列表 */
 export async function GET(request: NextRequest) {
   try {
-    const searchParams = request.nextUrl.searchParams;
-    const serverId = searchParams.get("serverId") || "";
-    console.info("getMcpServerDetails params:", { serverId });
-
-    // 查询supabase
+    const serverId = request.nextUrl.searchParams.get('serverId') || '';
     const { data, error } = await supabase
       .from('mcp_server_metainfo')
       .select('*')
       .eq('server_id', serverId)
-      .single();
+      .maybeSingle();
 
-    console.log('data', JSON.parse(data.tools));
-
-    if (error || !data) {
-      const notFoundResponse = NextResponse.json(
-        {
-          code: 0,
-          message: "Tool not found",
-        },
-        { status: 200 }
-      );
-      
-      // 404响应也不缓存
-      notFoundResponse.headers.set('Cache-Control', 'no-cache, no-store, must-revalidate');
-      notFoundResponse.headers.set('Pragma', 'no-cache');
-      notFoundResponse.headers.set('Expires', '0');
-      
-      return notFoundResponse;
+    if (error) {
+      return toolsError();
     }
 
-    const response: GetMcpToolResponse = {
-      code: 0,
-      message: "success",
-      data: {
-        ...data,
-        tools: data.tools ? JSON.parse(data.tools) : []
-      },
-    };
+    // maybeSingle 仅在没有匹配记录时返回无错误的 null，多条记录仍报错。
+    if (data === null) {
+      return NextResponse.json(
+        { code: 0, message: 'success', data: { tools: [] } },
+        { headers }
+      );
+    }
 
-    const nextResponse = NextResponse.json(response);
-    
-    // 设置缓存控制头
-    nextResponse.headers.set('Cache-Control', 'no-cache, no-store, must-revalidate');
-    nextResponse.headers.set('Pragma', 'no-cache');
-    nextResponse.headers.set('Expires', '0');
-    
-    return nextResponse;
-  } catch (error: any) {
-    console.error("getMcpServerDetails error:", error);
-    const errorResponse = NextResponse.json(
-      {
-        code: 500,
-        message: error.message || "服务器内部错误",
-      },
-      { status: 500 }
+    if (typeof data !== 'object' || Array.isArray(data)) {
+      return toolsError();
+    }
+
+    const rawTools: unknown = data.tools;
+    let tools: unknown = rawTools;
+    if (rawTools === null || rawTools === '') {
+      tools = [];
+    } else if (typeof rawTools === 'string') {
+      tools = JSON.parse(rawTools);
+    }
+
+    if (
+      !Array.isArray(tools) ||
+      !tools.every(
+        (tool) =>
+          typeof tool?.name === 'string' &&
+          tool.name.trim().length > 0 &&
+          (tool.description == null || typeof tool.description === 'string') &&
+          (tool.translation == null || typeof tool.translation === 'string')
+      )
+    ) {
+      return toolsError();
+    }
+
+    return NextResponse.json(
+      { code: 0, message: 'success', data: { ...data, tools } },
+      { headers }
     );
-    
-    // 错误响应也不缓存
-    errorResponse.headers.set('Cache-Control', 'no-cache, no-store, must-revalidate');
-    errorResponse.headers.set('Pragma', 'no-cache');
-    errorResponse.headers.set('Expires', '0');
-    
-    return errorResponse;
+  } catch {
+    return toolsError();
   }
 }

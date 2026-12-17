@@ -3,13 +3,15 @@
 import { useServerStore } from "@/store/server";
 import { getPackageName } from "@/utils";
 import { Flex } from "@radix-ui/themes";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ContentArea } from "./components/content-area";
 import { HeroSection } from "./components/hero-section";
+import { McpAccessGuide } from "./components/mcp-access-guide";
 import { OneClickInstallBanner } from "./components/one-click-install-banner";
 
 export default function HomePage() {
   const [searchTerm, setSearchTerm] = useState("");
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const [theme] = useState<"dark" | "light">("light");
   const { servers, loading, error, fetchServers } = useServerStore();
 
@@ -46,6 +48,13 @@ export default function HomePage() {
 
   const handleClearFilters = () => {
     setSearchTerm("");
+  };
+
+  const handleGuideSearch = (keyword: string) => {
+    setSearchTerm(keyword);
+    const input = searchInputRef.current;
+    input?.focus({ preventScroll: true });
+    input?.scrollIntoView({ block: "center", behavior: "instant" });
   };
 
   const filteredServers = servers.filter(
@@ -225,6 +234,7 @@ export default function HomePage() {
           description="不追求大而全，只推荐最优质的 MCP 服务。每一个工具都经过精心筛选，让 AI 应用真正强大。"
           stats={stats}
           searchTerm={searchTerm}
+          searchInputRef={searchInputRef}
           onSearchChange={setSearchTerm}
         />
 
@@ -240,6 +250,7 @@ export default function HomePage() {
                 onClearFilters={handleClearFilters}
               />
             </Flex>
+            <McpAccessGuide onSearch={handleGuideSearch} />
           </div>
         </section>
       </div>

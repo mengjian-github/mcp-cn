@@ -89,10 +89,23 @@ class FileOperationsServer {
       try {
         switch (name) {
           case 'read_file':
+            if (typeof args?.path !== 'string') {
+              throw new Error('read_file requires a string path');
+            }
             return await this.readFile(args.path);
           case 'write_file':
+            if (
+              !args ||
+              typeof args.path !== 'string' ||
+              typeof args.content !== 'string'
+            ) {
+              throw new Error('write_file requires a string path and content');
+            }
             return await this.writeFile(args.path, args.content);
           case 'list_directory':
+            if (typeof args?.path !== 'string') {
+              throw new Error('list_directory requires a string path');
+            }
             return await this.listDirectory(args.path);
           default:
             throw new Error(`Unknown tool: ${name}`);

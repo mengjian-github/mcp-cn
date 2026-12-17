@@ -3,7 +3,8 @@ import createMDX from "@next/mdx";
 import { fileURLToPath } from 'node:url';
 
 // 仅接受明确的预览开关。检查 ID、会话 ID 和缺失凭据都不是预览标识。
-const preview = process.env.SHIPSITE_PREVIEW === '1' || process.env.SHIPSITE_PREVIEW === 'true';
+const preview = process.env.NEXT_PUBLIC_BUILD_ENV === 'preview' ||
+  process.env.SHIPSITE_PREVIEW === '1' || process.env.SHIPSITE_PREVIEW === 'true';
 if (preview) {
   process.env.NEXT_TELEMETRY_DISABLED = '1';
 }

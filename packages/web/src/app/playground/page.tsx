@@ -7,13 +7,13 @@ import {
   StarIcon,
 } from "@radix-ui/react-icons";
 import { Box, Container, Flex, Heading, Text } from "@radix-ui/themes";
-import { motion } from "motion/react";
+import { motion, type Variants } from "motion/react";
 import Head from "next/head";
 import { FC } from "react";
 
 const PlaygroundPage: FC = () => {
   // 定义动画变体
-  const containerVariants = {
+  const containerVariants: Variants = {
     hidden: { opacity: 0 },
     visible: {
       opacity: 1,
@@ -23,7 +23,7 @@ const PlaygroundPage: FC = () => {
     },
   };
 
-  const itemVariants = {
+  const itemVariants: Variants = {
     hidden: { y: 20, opacity: 0 },
     visible: {
       y: 0,
@@ -36,7 +36,7 @@ const PlaygroundPage: FC = () => {
     },
   };
 
-  const iconContainerVariants = {
+  const iconContainerVariants: Variants = {
     hidden: { scale: 0.8, opacity: 0 },
     visible: {
       scale: 1,

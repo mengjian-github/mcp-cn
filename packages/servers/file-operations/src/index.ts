@@ -86,14 +86,22 @@ class FileOperationsServer {
     this.server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const { name, arguments: args } = request.params;
 
+      const getStringArg = (key: 'path' | 'content'): string => {
+        const value = args?.[key];
+        if (typeof value !== 'string') {
+          throw new Error(`Argument '${key}' must be a string`);
+        }
+        return value;
+      };
+
       try {
         switch (name) {
           case 'read_file':
-            return await this.readFile(args.path);
+            return await this.readFile(getStringArg('path'));
           case 'write_file':
-            return await this.writeFile(args.path, args.content);
+            return await this.writeFile(getStringArg('path'), getStringArg('content'));
           case 'list_directory':
-            return await this.listDirectory(args.path);
+            return await this.listDirectory(getStringArg('path'));
           default:
             throw new Error(`Unknown tool: ${name}`);
         }

@@ -13,6 +13,19 @@ import { Theme } from "@radix-ui/themes";
 import { Providers } from "../components/providers";
 import VersionChecker from "@/components/VersionChecker";
 
+// Candidate previews are identified only by trusted deployment environment.
+const previewFlag = process.env.SHIPSITE_PREVIEW?.trim().toLowerCase();
+const isPreviewDeployment =
+  previewFlag === "1" ||
+  previewFlag === "true" ||
+  process.env.VERCEL_ENV?.trim().toLowerCase() === "preview";
+const previewVersion = process.env.SHIPSITE_VERSION_ID?.trim();
+const previewCandidateId = isPreviewDeployment
+  ? previewVersion && /^[A-Za-z0-9_-]{1,128}$/.test(previewVersion)
+    ? previewVersion
+    : "candidate"
+  : null;
+
 const inter = Inter({
   subsets: ["latin"],
   display: "swap",
@@ -113,7 +126,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="zh-CN" className={`light-theme ${inter.variable}`}>
+    <html
+      lang="zh-CN"
+      className={`light-theme ${inter.variable}`}
+      data-shipsite-preview={previewCandidateId ?? undefined}
+    >
       <head>
         {/* 预连接到重要的第三方域名 */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -162,17 +179,39 @@ export default function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html: `
-              // 注册 Service Worker
+              // 注册 Service Worker（候选预览禁用，避免返回其它部署的缓存内容）
+              var shipsitePreview = ${previewCandidateId ? 'true' : 'false'};
+
+              if (shipsitePreview && 'caches' in window) {
+                caches.keys().then(function(names) {
+                  names.forEach(function(name) {
+                    caches.delete(name);
+                  });
+                }).catch(function() {});
+              }
+
               if ('serviceWorker' in navigator) {
-                window.addEventListener('load', function() {
-                  navigator.serviceWorker.register('/sw.js')
-                    .then(function(registration) {
-                      console.log('SW: 注册成功', registration.scope);
+                if (shipsitePreview) {
+                  navigator.serviceWorker.getRegistrations()
+                    .then(function(registrations) {
+                      registrations.forEach(function(registration) {
+                        registration.unregister();
+                      });
                     })
                     .catch(function(error) {
-                      console.log('SW: 注册失败', error);
+                      console.log('SW: 预览环境清理失败', error);
                     });
-                });
+                } else {
+                  window.addEventListener('load', function() {
+                    navigator.serviceWorker.register('/sw.js')
+                      .then(function(registration) {
+                        console.log('SW: 注册成功', registration.scope);
+                      })
+                      .catch(function(error) {
+                        console.log('SW: 注册失败', error);
+                      });
+                  });
+                }
               }
 
               // 处理 chunk 加载失败的情况

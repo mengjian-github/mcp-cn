@@ -74,7 +74,10 @@ const PlaygroundPage: FC = () => {
   ];
 
   return (
-    <Box className="min-h-screen bg-gradient-to-b from-gray-50 to-blue-50 py-20">
+    <Box
+      className="min-h-screen bg-gradient-to-b from-gray-50 to-blue-50 py-20"
+      data-shipsite-surface="playground"
+    >
       <Head>
         <title>MCP Hub Playground</title>
         <meta

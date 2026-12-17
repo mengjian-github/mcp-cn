@@ -2,6 +2,19 @@
 const CACHE_NAME = 'mcp-cn-v1';
 const STATIC_CACHE_NAME = 'mcp-cn-static-v1';
 
+// Candidate previews share a host with other deployments. A service worker must
+// never serve another deployment's HTML, chunks or API payloads there, so it
+// disables itself outside the production origin and purges every cache it owns.
+const PRODUCTION_ORIGIN = 'https://mcp-cn.com';
+const PREVIEW_PARAM = new URL(self.location.href).searchParams.get('shipsite-preview');
+const IS_PREVIEW = PREVIEW_PARAM !== null || self.location.origin !== PRODUCTION_ORIGIN;
+
+function purgePreviewCaches() {
+  return caches.keys()
+    .then(cacheNames => Promise.all(cacheNames.map(cacheName => caches.delete(cacheName))))
+    .catch(() => undefined);
+}
+
 // 需要预缓存的核心资源
 const CORE_ASSETS = [
   '/',
@@ -9,6 +22,11 @@ const CORE_ASSETS = [
 ];
 
 self.addEventListener('install', event => {
+  if (IS_PREVIEW) {
+    event.waitUntil(purgePreviewCaches().then(() => self.skipWaiting()));
+    return;
+  }
+
   console.log('SW: Installing service worker');
   event.waitUntil(
     caches.open(CACHE_NAME)
@@ -18,6 +36,15 @@ self.addEventListener('install', event => {
 });
 
 self.addEventListener('activate', event => {
+  if (IS_PREVIEW) {
+    event.waitUntil(
+      purgePreviewCaches()
+        .then(() => self.clients.claim())
+        .then(() => self.registration.unregister())
+    );
+    return;
+  }
+
   console.log('SW: Activating service worker');
   event.waitUntil(
     // 清理旧缓存
@@ -32,6 +59,12 @@ self.addEventListener('activate', event => {
 });
 
 self.addEventListener('fetch', event => {
+  // Preview requests always reach the candidate deployment untouched: no cached
+  // HTML, no cached chunks and no cached API payloads.
+  if (IS_PREVIEW) {
+    return;
+  }
+
   const { request } = event;
   const url = new URL(request.url);
 

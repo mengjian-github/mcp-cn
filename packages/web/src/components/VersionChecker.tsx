@@ -1,5 +1,6 @@
 'use client';
 
+import { applicationFetch, isPreviewBrowser } from '@/utils';
 import { useEffect, useState } from 'react';
 import { toast } from 'react-hot-toast';
 
@@ -10,11 +11,16 @@ export default function VersionChecker() {
   const [hasUpdate, setHasUpdate] = useState(false);
 
   useEffect(() => {
+    // 候选预览不参与生产版本检查，避免生产版本信号替换候选资源
+    if (isPreviewBrowser()) {
+      return;
+    }
+
     // 检查是否有新版本
     const checkForUpdates = async () => {
       try {
         // 定期检查是否有新版本
-        const response = await fetch('/api/version', {
+        const response = await applicationFetch('/api/version', {
           cache: 'no-cache',
           headers: {
             'Cache-Control': 'no-cache, no-store, must-revalidate',

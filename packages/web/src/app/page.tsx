@@ -218,7 +218,7 @@ export default function HomePage() {
         }}
       />
 
-      <div className="relative min-h-screen">
+      <div className="relative min-h-screen" data-shipsite-surface="home">
         <OneClickInstallBanner />
         <HeroSection
           title="MCP Hub 中国"

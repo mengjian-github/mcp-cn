@@ -1,7 +1,7 @@
 "use client";
 
 import { FC, useState, useEffect } from "react";
-import { motion, AnimatePresence } from "motion/react";
+import { motion } from "motion/react";
 import { isCursorDeeplinkSupported } from "@/utils";
 
 /**
@@ -13,8 +13,6 @@ export const OneClickInstallBanner: FC = () => {
 
   useEffect(() => {
     setIsSupported(isCursorDeeplinkSupported());
-    
-    // 检查是否已经关闭过横幅
     const dismissed = localStorage.getItem('cursor-banner-dismissed');
     setIsDismissed(dismissed === 'true');
   }, []);
@@ -29,56 +27,32 @@ export const OneClickInstallBanner: FC = () => {
   }
 
   return (
-    <AnimatePresence>
-      <motion.div
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -20 }}
-        className="relative bg-gradient-to-r from-blue-500 to-indigo-600 text-white px-6 py-4 shadow-lg"
-      >
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <div className="flex-shrink-0">
-              <motion.div
-                className="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center"
-                animate={{ rotate: [0, 10, -10, 0] }}
-                transition={{ duration: 2, repeat: Infinity }}
-              >
-                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M13 10V3L4 14h7v7l9-11h-7z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                </svg>
-              </motion.div>
-            </div>
-            <div>
-              <h3 className="font-semibold text-lg">🎉 全新功能：Cursor一键安装</h3>
-              <p className="text-blue-100 text-sm">
-                支持直接在Cursor中配置MCP服务，无需手动编辑配置文件！鼠标悬停服务卡片即可看到⚡图标。
-              </p>
-            </div>
-          </div>
-          
-          <div className="flex items-center space-x-4">
-            <div className="hidden sm:flex items-center space-x-2 text-blue-100 text-sm">
-              <div className="flex items-center space-x-1">
-                <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
-                <span>已检测到Cursor支持</span>
-              </div>
-            </div>
-            
-            <motion.button
-              className="text-white/80 hover:text-white p-1 rounded-full hover:bg-white/10 transition-colors"
-              onClick={handleDismiss}
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.9 }}
-              title="关闭提示"
-            >
-              <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
-            </motion.button>
-          </div>
-        </div>
-      </motion.div>
-    </AnimatePresence>
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.2 }}
+      className="border-b border-blue-100 bg-gradient-to-r from-blue-50 to-indigo-50 text-blue-900"
+    >
+      <div className="mx-auto flex min-h-11 w-full max-w-7xl items-center justify-between gap-2 px-4 sm:px-6">
+        <p className="min-w-0 py-2 text-[13px] font-medium leading-5 [overflow-wrap:anywhere] sm:text-sm">
+          <span className="hidden sm:inline">悬停服务卡片，</span>点击<span className="sm:hidden">卡片上的</span>{" "}
+          <span aria-hidden="true">⚡</span><span className="sr-only">闪电按钮</span>{" "}
+          一键安装到 Cursor
+        </p>
+        <motion.button
+          type="button"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-blue-700 transition-colors hover:bg-blue-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+          onClick={handleDismiss}
+          whileHover={{ scale: 1.05 }}
+          whileTap={{ scale: 0.95 }}
+          aria-label="关闭一键安装提示"
+          title="关闭提示"
+        >
+          <svg aria-hidden="true" className="h-5 w-5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </motion.button>
+      </div>
+    </motion.div>
   );
-}; 
+};

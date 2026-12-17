@@ -3,6 +3,7 @@
 import {
   getPublicDirectoryEntry,
   getPublicDirectoryTags,
+  PUBLIC_DIRECTORY_DATE,
   PUBLIC_DIRECTORY_LABEL,
   PublicDirectoryEntry,
   searchPublicDirectory,
@@ -53,21 +54,22 @@ const DirectoryHeader: FC<CommonProps & { list: boolean }> = ({
   retrying = false,
   list,
 }) => (
-  <div className="mb-8 rounded-2xl border border-amber-200 bg-amber-50/80 p-5 sm:p-6">
-    <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+  <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50/80 p-4 sm:p-5">
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
         <h1
           id="readonly-directory-title"
-          className="text-2xl font-bold text-gray-900 [overflow-wrap:anywhere]"
+          aria-label={PUBLIC_DIRECTORY_LABEL}
+          className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xl font-bold leading-7 text-gray-900 sm:text-2xl"
         >
-          {PUBLIC_DIRECTORY_LABEL}
+          <span>只读目录</span>{" "}
+          <span className="whitespace-nowrap text-base font-medium tabular-nums text-gray-700">
+            · <time dateTime={PUBLIC_DIRECTORY_DATE}>{PUBLIC_DIRECTORY_DATE}</time>
+          </span>
         </h1>
-        <p className="mt-3 text-sm leading-6 text-gray-700">
-          实时服务暂不可用，当前展示已发布目录的只读内容，不提供安装或工具调用。
-          {list ? "搜索仅在当前设备完成。" : ""}
-        </p>
-        <p role="status" aria-live="polite" className="mt-2 text-sm text-gray-600">
-          {retrying ? "正在尝试恢复实时目录…" : "可继续浏览，或重试实时请求。"}
+        <p role="status" aria-live="polite" className="mt-2 text-sm leading-6 text-gray-700">
+          {retrying ? "正在重试实时请求…" : "实时服务暂不可用。"}
+          {list ? "可在本机搜索和浏览。" : "仅可浏览，暂不支持安装或调用工具。"}
         </p>
       </div>
       <button
@@ -222,7 +224,7 @@ export const ReadonlyDirectory: FC<ReadonlyDirectoryProps> = (props) => (
     aria-busy={props.retrying ?? false}
     className="min-h-[calc(100vh-4rem)] w-full bg-slate-50"
   >
-    <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
+    <div className="mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 sm:py-8">
       <DirectoryHeader
         onRetry={props.onRetry}
         retrying={props.retrying}

@@ -57,7 +57,7 @@ const ServerDetailPage: FC = () => {
     queryKey: ["serverDetail", serverId],
     queryFn: ({ signal }) => fetchServerDetail(signal),
     staleTime: 5 * 60 * 1000, // 数据5分钟内不会被标记为过期
-    retry: 2, // 失败重试次数
+    retry: false,
   });
 
   const server = serverQuery.data;

@@ -22,8 +22,6 @@ const ServerDetailPage: FC = () => {
   const { id } = useParams<{ id: string }>();
   const serverId = id || "";
 
-  const [server, setServer] = useState<ServerInfo | null>(null);
-  const [tools, setTools] = useState<ServerTool[]>([]);
   const [isLiked, setIsLiked] = useState(false);
   const [activeTab, setActiveTab] = useState("overview");
 
@@ -58,11 +56,12 @@ const ServerDetailPage: FC = () => {
     retry: 2, // 失败重试次数
   });
 
+  const server = serverQuery.data;
+
   // 处理服务器数据的成功和错误状态
   useEffect(() => {
     if (serverQuery.isSuccess) {
-      setServer(serverQuery.data);
-      
+
       // 动态更新页面标题和描述 (客户端 SEO 优化)
       if (typeof document !== 'undefined') {
         document.title = `${serverQuery.data.display_name} - MCP Hub 中国`;
@@ -106,50 +105,48 @@ const ServerDetailPage: FC = () => {
   /**
    * 获取工具数据
    */
-  const fetchTools = async (): Promise<ServerTool[]> => {
+  const fetchTools = async (signal: AbortSignal): Promise<ServerTool[]> => {
     const response = await fetch(
       `/api/meta_info/get_tools?serverId=${serverId}`,
+      { signal },
     );
 
     if (!response.ok) {
-      throw new Error(`API请求失败: ${response.status}`);
+      throw new Error("工具加载失败");
     }
-    const responseData = (await response.json()) as {
-      code: number;
-      data: {
-        tools: ServerTool[];
-      };
-      message: string;
-    };
 
-    if (responseData.code === 0) {
-      return responseData.data.tools;
+    const responseData = (await response.json()) as {
+      code?: unknown;
+      data?: { tools?: unknown };
+    };
+    const tools = responseData?.data?.tools;
+
+    if (
+      responseData?.code !== 0 ||
+      !Array.isArray(tools) ||
+      !tools.every(
+        (tool) =>
+          typeof tool?.name === "string" &&
+          tool.name.trim().length > 0 &&
+          (tool.description == null || typeof tool.description === "string") &&
+          (tool.translation == null || typeof tool.translation === "string"),
+      )
+    ) {
+      throw new Error("工具加载失败");
     }
-    throw new Error(responseData.message);
+
+    return tools;
   };
 
   // 使用 useQuery 请求工具数据
   const toolsQuery = useQuery({
     queryKey: ["toolsData", serverId],
-    queryFn: fetchTools,
-    staleTime: 5 * 60 * 1000, // 数据5分钟内不会被标记为过期
-    retry: 2, // 失败重试次数
+    queryFn: ({ signal }) => fetchTools(signal),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+    networkMode: "always",
+    refetchOnWindowFocus: false,
   });
-
-  // 处理工具数据的成功和错误状态
-  useEffect(() => {
-    if (toolsQuery.isSuccess) {
-      setTools(toolsQuery.data);
-    }
-    if (toolsQuery.isError && toolsQuery.error instanceof Error) {
-      console.error("请求工具数据失败:", toolsQuery.error);
-    }
-  }, [
-    toolsQuery.isSuccess,
-    toolsQuery.isError,
-    toolsQuery.data,
-    toolsQuery.error,
-  ]);
 
   // 返回首页
   const handleBackToHome = () => {
@@ -242,7 +239,7 @@ const ServerDetailPage: FC = () => {
           <div className="mt-6 flex flex-col lg:flex-row gap-6">
             <TabsSection
               server={server}
-              tools={tools}
+              toolsQuery={toolsQuery}
               activeTab={activeTab}
               onTabChange={setActiveTab}
             />

@@ -2,17 +2,52 @@
 
 import { ServerTool } from "@/schema";
 import * as Collapsible from "@radix-ui/react-collapsible";
+import type { UseQueryResult } from "@tanstack/react-query";
 import { motion, Variants } from "motion/react";
 import { FC, useEffect, useState } from "react";
 
 export interface ToolsSectionProps {
-  tools: ServerTool[];
+  toolsQuery: UseQueryResult<ServerTool[]>;
 }
 
 /**
  * 工具列表区域组件
  */
-export const ToolsSection: FC<ToolsSectionProps> = ({ tools }) => {
+export const ToolsSection: FC<ToolsSectionProps> = ({ toolsQuery }) => {
+  if (toolsQuery.isSuccess) {
+    return <ToolsList tools={toolsQuery.data} />;
+  }
+
+  const loading = toolsQuery.isPending || toolsQuery.isFetching;
+
+  return (
+    <div className="flex min-h-24 flex-col items-center justify-center gap-3 rounded-lg bg-gray-50 px-4 py-5 text-center sm:flex-row sm:gap-4">
+      <p
+        role="status"
+        aria-live="polite"
+        className="text-sm leading-6 text-gray-700"
+      >
+        {loading ? "正在加载工具…" : "工具加载失败，请稍后重试。"}
+      </p>
+      {toolsQuery.isFetched && (
+        <button
+          type="button"
+          aria-disabled={loading}
+          onClick={() => {
+            if (!loading) {
+              void toolsQuery.refetch({ cancelRefetch: false });
+            }
+          }}
+          className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-md bg-blue-600 px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 aria-disabled:cursor-wait aria-disabled:opacity-60"
+        >
+          {loading ? "重试中…" : "重试"}
+        </button>
+      )}
+    </div>
+  );
+};
+
+const ToolsList: FC<{ tools: ServerTool[] }> = ({ tools }) => {
   const [expandedItems, setExpandedItems] = useState<Record<string, boolean>>(
     {},
   );
@@ -49,7 +84,8 @@ export const ToolsSection: FC<ToolsSectionProps> = ({ tools }) => {
   if (tools.length === 0) {
     return (
       <motion.div
-        className="flex justify-center items-center h-24 bg-gray-50 rounded-lg"
+        role="status"
+        className="flex min-h-24 items-center justify-center rounded-lg bg-gray-50 px-4 py-5 text-center text-sm"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
       >
@@ -72,14 +108,17 @@ export const ToolsSection: FC<ToolsSectionProps> = ({ tools }) => {
           variants={itemVariants}
           whileHover={{ transition: { duration: 0 } }}
         >
-          <div className="flex-1">
-            <div className="flex justify-between items-center mb-1">
-              <h3 className="m-0 text-black font-medium font-mono">
+          <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+            <div className="mb-1 flex items-center justify-between gap-3">
+              <h3 className="m-0 min-w-0 font-mono font-medium text-black">
                 {tool.name}
               </h3>
 
               <button
-                className="text-xs text-blue-500 hover:text-blue-600 transition-colors flex items-center"
+                type="button"
+                aria-expanded={Boolean(expandedItems[tool.name])}
+                aria-label={`${expandedItems[tool.name] ? "收起" : "展开"} ${tool.name}`}
+                className="flex min-h-9 shrink-0 items-center whitespace-nowrap rounded text-xs text-blue-600 transition-colors hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
                 onClick={(e) => {
                   e.stopPropagation();
                   toggleExpand(tool.name);

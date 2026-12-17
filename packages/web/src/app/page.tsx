@@ -3,10 +3,123 @@
 import { useServerStore } from "@/store/server";
 import { getPackageName } from "@/utils";
 import { Flex } from "@radix-ui/themes";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useLayoutEffect, useState } from "react";
 import { ContentArea } from "./components/content-area";
 import { HeroSection } from "./components/hero-section";
 import { OneClickInstallBanner } from "./components/one-click-install-banner";
+
+// 与服务卡片共用逗号分隔的 tag 数据，按完整分类匹配，而不是搜索描述文字。
+function getCategories(tag: string | null | undefined) {
+  return (tag ?? "")
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean)
+    .map((value) =>
+      ["File Systems", "Files", "文件系统"].includes(value) ? "文件操作" : value,
+    );
+}
+
+function ServerDirectory({
+  searchTerm,
+  onClearSearch,
+}: {
+  searchTerm: string;
+  onClearSearch: () => void;
+}) {
+  const { servers, loading, error } = useServerStore();
+  const searchParams = useSearchParams();
+  const entries = servers.map((server) => ({
+    server,
+    categories: getCategories(server.tag),
+  }));
+  const categories = Array.from(
+    new Set(["文件操作", ...entries.flatMap((entry) => entry.categories)]),
+  );
+  const requestedCategory = searchParams.get("category") ?? "";
+  const selectedCategory = categories.includes(requestedCategory) ? requestedCategory : "";
+
+  // 服务列表异步加载后，恢复从演练页进入的目录锚点。
+  useEffect(() => {
+    if (window.location.hash === "#servers") {
+      document.getElementById("servers")?.scrollIntoView({ block: "start" });
+    }
+  }, []);
+
+  const selectCategory = (category: string) => {
+    const url = new URL(window.location.href);
+    if (category) {
+      url.searchParams.set("category", category);
+    } else {
+      url.searchParams.delete("category");
+    }
+    window.history.replaceState(null, "", url);
+  };
+
+  const handleClearFilters = () => {
+    onClearSearch();
+    selectCategory("");
+  };
+
+  const keyword = searchTerm.toLowerCase();
+  const filteredServers = entries
+    .filter(({ server, categories: serverCategories }) =>
+      (!selectedCategory || serverCategories.includes(selectedCategory)) &&
+      (!keyword ||
+        serverCategories.includes(searchTerm) ||
+        (getPackageName(server.package_url) || "").toLowerCase().includes(keyword) ||
+        (server.display_name || "").toLowerCase().includes(keyword) ||
+        server.description.toLowerCase().includes(keyword)),
+    )
+    .map(({ server }) => server);
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 className="mr-auto text-xl font-semibold text-gray-900">
+          服务目录
+          <span aria-live="polite" className="ml-2 text-sm font-normal text-gray-500">
+            {filteredServers.length} 个服务
+          </span>
+        </h2>
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-3">
+          <label className="flex min-w-0 max-w-full items-center gap-2 text-sm text-gray-700">
+            <span className="shrink-0">分类</span>
+            <select
+              className="min-h-11 min-w-0 max-w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-800 sm:max-w-xs"
+              value={selectedCategory}
+              onChange={(event) => selectCategory(event.target.value)}
+            >
+              <option value="">全部分类</option>
+              {categories.map((category) => (
+                <option key={category} value={category}>{category}</option>
+              ))}
+            </select>
+          </label>
+          {(selectedCategory || searchTerm) && (
+            <button
+              type="button"
+              className="min-h-11 rounded-lg px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-50"
+              onClick={handleClearFilters}
+            >
+              清除筛选
+            </button>
+          )}
+        </div>
+      </div>
+      <Flex className="justify-center w-full bg-transparent md:flex-row flex-col">
+        <ContentArea
+          loading={loading}
+          error={error}
+          servers={filteredServers}
+          domesticServers={filteredServers.filter(server => server.is_domestic === true)}
+          internationalServers={filteredServers.filter(server => server.is_domestic !== true)}
+          onClearFilters={handleClearFilters}
+        />
+      </Flex>
+    </>
+  );
+}
 
 export default function HomePage() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -43,22 +156,6 @@ export default function HomePage() {
       }
     }
   }, [servers]);
-
-  const handleClearFilters = () => {
-    setSearchTerm("");
-  };
-
-  const filteredServers = servers.filter(
-    (server) =>
-      searchTerm === "" ||
-      (getPackageName(server.package_url) || "")
-        .toLowerCase()
-        .includes(searchTerm.toLowerCase()) ||
-      (server.display_name || "")
-        .toLowerCase()
-        .includes(searchTerm.toLowerCase()) ||
-      server.description.toLowerCase().includes(searchTerm.toLowerCase()),
-  );
 
   // 直接根据数据库标记统计国内服务
   const domesticServers = servers.filter(server => server.is_domestic === true);
@@ -228,18 +325,14 @@ export default function HomePage() {
           onSearchChange={setSearchTerm}
         />
 
-        <section className="relative z-10 bg-white/70 backdrop-blur-sm border-t border-gray-200/40">
+        <section id="servers" aria-label="服务目录" className="relative z-10 scroll-mt-16 bg-white/70 backdrop-blur-sm border-t border-gray-200/40">
           <div className="w-full max-w-7xl mx-auto px-6 py-16">
-            <Flex className="justify-center w-full bg-transparent md:flex-row flex-col">
-              <ContentArea
-                loading={loading}
-                error={error}
-                servers={filteredServers}
-                domesticServers={filteredServers.filter(server => server.is_domestic === true)}
-                internationalServers={filteredServers.filter(server => server.is_domestic !== true)}
-                onClearFilters={handleClearFilters}
+            <Suspense fallback={<p className="text-gray-600">正在加载服务目录...</p>}>
+              <ServerDirectory
+                searchTerm={searchTerm}
+                onClearSearch={() => setSearchTerm("")}
               />
-            </Flex>
+            </Suspense>
           </div>
         </section>
       </div>

@@ -4,6 +4,7 @@
  */
 
 // 配置
+const PRODUCTION_HOST = 'mcp-cn.com';
 const CONFIG = {
   // 你的Vercel域名
   VERCEL_DOMAIN: 'mcp-cn.vercel.app',
@@ -23,6 +24,11 @@ export default {
     // 只处理API请求
     if (!pathname.startsWith('/api/')) {
       return fetch(request);
+    }
+
+    // 所有非正式主机的 API 请求必须在生产转发和缓存访问之前分流。
+    if (url.hostname !== PRODUCTION_HOST) {
+      return forwardToPreview(request, url, env);
     }
 
     // 对于POST请求（如increment-use-count），直接转发到Vercel
@@ -75,6 +81,83 @@ export default {
     return response;
   },
 };
+
+function previewUnavailable() {
+  return Response.json(
+    { code: 503, message: '预览 API 暂不可用' },
+    { status: 503, headers: { 'Cache-Control': 'no-store' } }
+  );
+}
+
+function getPreviewTarget(env, url) {
+  // 仅信任运行时明确确认隔离的 HTTPS 源，不复用正式环境的域名配置。
+  const origin = env?.PREVIEW_API_ORIGIN;
+  if (typeof origin !== 'string' || env.PREVIEW_API_ISOLATED !== 'true') {
+    return null;
+  }
+
+  let target;
+  try {
+    target = new URL(origin);
+  } catch {
+    return null;
+  }
+
+  const host = target.hostname;
+  const reservedHosts = [PRODUCTION_HOST, CONFIG.VERCEL_DOMAIN, 'localhost'];
+  // 仅接受规范的独立域名源，拒绝凭据、端口、路径、查询、片段和 IP 地址。
+  if (
+    target.protocol !== 'https:' || target.port ||
+    (origin !== target.origin && origin !== `${target.origin}/`) ||
+    host.length > 253 ||
+    !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(host) ||
+    host === url.hostname ||
+    reservedHosts.some(domain => host === domain || host.endsWith(`.${domain}`))
+  ) {
+    return null;
+  }
+
+  target.pathname = url.pathname;
+  target.search = url.search;
+  return target;
+}
+
+async function forwardToPreview(request, url, env) {
+  const target = getPreviewTarget(env, url);
+  if (!target) return previewUnavailable();
+
+  try {
+    // 不透传客户端指定的主机、代理路由头或站点凭据。
+    const headers = new Headers();
+    for (const name of ['accept', 'accept-language', 'content-type', 'content-encoding']) {
+      const value = request.headers.get(name);
+      if (value !== null) headers.set(name, value);
+    }
+    headers.set('Cache-Control', 'no-store');
+
+    const upstream = await fetch(new Request(target.toString(), {
+      method: request.method,
+      headers,
+      body: request.body,
+      duplex: 'half',
+      redirect: 'manual',
+      cf: { cacheTtlByStatus: { '100-599': -1 } },
+    }));
+
+    if (upstream.redirected || (upstream.status >= 300 && upstream.status < 400)) {
+      return previewUnavailable();
+    }
+
+    const response = new Response(upstream.body, upstream);
+    response.headers.set('Cache-Control', 'no-store');
+    for (const name of ['CDN-Cache-Control', 'Cloudflare-CDN-Cache-Control', 'Surrogate-Control', 'Refresh', 'Location']) {
+      response.headers.delete(name);
+    }
+    return response;
+  } catch {
+    return previewUnavailable();
+  }
+}
 
 async function forwardToVercel(request) {
   const url = new URL(request.url);

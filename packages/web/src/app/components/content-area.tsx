@@ -68,6 +68,26 @@ const ServerGrid: FC<ServerGridProps> = ({ servers, title }) => {
   );
 };
 
+export const SearchEmptyState: FC<{ onClearFilters: () => void }> = ({
+  onClearFilters,
+}) => (
+  <div className="mx-auto w-full min-w-0 max-w-lg px-4 py-8 text-center sm:px-6 sm:py-12 lg:py-16">
+    <h2 className="text-lg font-semibold leading-7 text-gray-900 [overflow-wrap:anywhere] sm:text-xl">
+      未找到匹配服务
+    </h2>
+    <p className="mt-2 text-sm leading-6 text-gray-600 [overflow-wrap:anywhere] sm:text-base">
+      请尝试其他服务名称、包名或关键词。
+    </p>
+    <button
+      type="button"
+      onClick={onClearFilters}
+      className="mt-5 inline-flex min-h-[44px] max-w-full items-center justify-center rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-medium text-white transition-colors [overflow-wrap:anywhere] hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600 sm:text-base"
+    >
+      清除筛选
+    </button>
+  </div>
+);
+
 export const ContentArea: FC<ContentAreaProps> = ({
   servers,
   domesticServers = [],

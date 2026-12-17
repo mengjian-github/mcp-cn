@@ -10,7 +10,7 @@ import { ServerInfo } from "@/schema";
 import { getPackageName } from "@/utils";
 import { Flex } from "@radix-ui/themes";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ContentArea } from "./components/content-area";
+import { ContentArea, SearchEmptyState } from "./components/content-area";
 import { HeroSection } from "./components/hero-section";
 import { OneClickInstallBanner } from "./components/one-click-install-banner";
 
@@ -25,7 +25,9 @@ export default function HomePage() {
   const activeRequest = useRef<AbortController | null>(null);
   const requestSequence = useRef(0);
   const hasCompletedRequest = useRef(false);
+  const homeRef = useRef<HTMLDivElement>(null);
   const resultsRef = useRef<HTMLElement>(null);
+  const searchFrame = useRef<number | null>(null);
 
   const fetchServers = useCallback(async () => {
     const requestId = ++requestSequence.current;
@@ -115,10 +117,6 @@ export default function HomePage() {
     }
   }, [servers]);
 
-  const handleClearFilters = () => {
-    setSearchTerm("");
-  };
-
   const query = searchTerm.trim().toLowerCase();
   const filteredServers = servers.filter(
     (server) =>
@@ -128,13 +126,59 @@ export default function HomePage() {
       server.description.toLowerCase().includes(query),
   );
 
+  const noMatches = query !== "" && servers.length > 0 && filteredServers.length === 0;
+
+  const cancelSearchFrame = useCallback(() => {
+    if (searchFrame.current !== null) {
+      cancelAnimationFrame(searchFrame.current);
+      searchFrame.current = null;
+    }
+  }, []);
+
+  // 搜索词或结果分支变化时，取消上一次提交尚未执行的定位。
+  useLayoutEffect(() => cancelSearchFrame, [query, noMatches, cancelSearchFrame]);
+
+  const focusSearch = () => {
+    const input = homeRef.current?.querySelector<HTMLInputElement>(
+      'form[role="search"] input[name="search"]',
+    );
+    if (!input?.form) return;
+
+    const form = input.form;
+    input.focus({ preventScroll: true });
+    const status = form.parentElement?.querySelector('[role="status"][aria-live]');
+    const top = form.getBoundingClientRect().top;
+    const bottom = (status ?? form).getBoundingClientRect().bottom;
+    const viewport = window.visualViewport;
+    const offset = viewport?.offsetTop ?? 0;
+    const visibleTop = offset + 80;
+    const visibleBottom = offset + (viewport?.height ?? window.innerHeight);
+
+    // 搜索框和实时提示已可见时不移动页面，必要时为粘性导航留出空间。
+    if (top < visibleTop || bottom > visibleBottom) {
+      window.scrollBy({ top: top - visibleTop, behavior: "instant" });
+    }
+  };
+
+  const handleClearFilters = () => {
+    setSearchTerm("");
+    if (noMatches) focusSearch();
+  };
+
   const handleSearchSubmit = () => {
     if (!query) return;
 
-    // 等待过滤结果渲染及输入框失焦，再定位到粘性导航下方。
-    requestAnimationFrame(() => {
+    cancelSearchFrame();
+    searchFrame.current = requestAnimationFrame(() => {
+      searchFrame.current = null;
       const results = resultsRef.current;
       if (!results) return;
+
+      if (noMatches) {
+        focusSearch();
+        return;
+      }
+
       results.focus({ preventScroll: true });
       results.scrollIntoView({ block: "start", behavior: "instant" });
     });
@@ -312,7 +356,7 @@ export default function HomePage() {
         }}
       />
 
-      <div className="relative min-h-screen">
+      <div ref={homeRef} className="relative min-h-screen">
         <OneClickInstallBanner />
         <HeroSection
           title="MCP Hub 中国"
@@ -326,22 +370,30 @@ export default function HomePage() {
 
         <section
           ref={resultsRef}
-          tabIndex={-1}
+          tabIndex={noMatches ? undefined : -1}
           aria-label="MCP 服务搜索结果"
-          className="relative z-10 scroll-mt-20 bg-white/70 backdrop-blur-sm border-t border-gray-200/40 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600"
+          className={`relative z-10 scroll-mt-20 bg-white/70 backdrop-blur-sm border-t border-gray-200/40 ${
+            noMatches
+              ? ""
+              : "focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600"
+          }`}
         >
-          <div className="w-full max-w-7xl mx-auto px-6 py-16">
-            <Flex className="justify-center w-full bg-transparent md:flex-row flex-col">
-              <ContentArea
-                loading={loading}
-                error={error}
-                servers={filteredServers}
-                domesticServers={filteredServers.filter(server => server.is_domestic === true)}
-                internationalServers={filteredServers.filter(server => server.is_domestic !== true)}
-                onClearFilters={handleClearFilters}
-              />
-            </Flex>
-          </div>
+          {noMatches ? (
+            <SearchEmptyState onClearFilters={handleClearFilters} />
+          ) : (
+            <div className="w-full max-w-7xl mx-auto px-6 py-16">
+              <Flex className="justify-center w-full bg-transparent md:flex-row flex-col">
+                <ContentArea
+                  loading={loading}
+                  error={error}
+                  servers={filteredServers}
+                  domesticServers={filteredServers.filter(server => server.is_domestic === true)}
+                  internationalServers={filteredServers.filter(server => server.is_domestic !== true)}
+                  onClearFilters={handleClearFilters}
+                />
+              </Flex>
+            </div>
+          )}
         </section>
       </div>
     </>

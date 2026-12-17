@@ -1,9 +1,15 @@
 "use client";
 
-import { useServerStore } from "@/store/server";
+import { ReadonlyDirectory } from "@/components/ReadonlyDirectory";
+import {
+  fetchLiveDirectoryResource,
+  isRequestAbort,
+  shouldUsePublicDirectory,
+} from "@/lib/public-directory";
+import { ServerInfo } from "@/schema";
 import { getPackageName } from "@/utils";
 import { Flex } from "@radix-ui/themes";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ContentArea } from "./components/content-area";
 import { HeroSection } from "./components/hero-section";
 import { OneClickInstallBanner } from "./components/one-click-install-banner";
@@ -11,10 +17,74 @@ import { OneClickInstallBanner } from "./components/one-click-install-banner";
 export default function HomePage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [theme] = useState<"dark" | "light">("light");
-  const { servers, loading, error, fetchServers } = useServerStore();
+  const [servers, setServers] = useState<ServerInfo[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [retrying, setRetrying] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [readOnly, setReadOnly] = useState(false);
+  const activeRequest = useRef<AbortController | null>(null);
+  const requestSequence = useRef(0);
+  const hasCompletedRequest = useRef(false);
+
+  const fetchServers = useCallback(async () => {
+    const requestId = ++requestSequence.current;
+    activeRequest.current?.abort();
+    const controller = new AbortController();
+    activeRequest.current = controller;
+
+    if (!hasCompletedRequest.current) setLoading(true);
+    setRetrying(true);
+
+    try {
+      const response = await fetchLiveDirectoryResource(
+        "/api/servers?pageSize=100",
+        { signal: controller.signal },
+      );
+      const data = (await response.json()) as { data?: unknown };
+      if (!Array.isArray(data.data)) {
+        throw new Error("服务器列表响应格式不正确");
+      }
+      if (requestId !== requestSequence.current) return;
+
+      hasCompletedRequest.current = true;
+      setServers(data.data as ServerInfo[]);
+      setError(null);
+      setReadOnly(false);
+    } catch (requestError) {
+      if (
+        requestId !== requestSequence.current ||
+        isRequestAbort(requestError)
+      ) {
+        return;
+      }
+
+      hasCompletedRequest.current = true;
+      if (shouldUsePublicDirectory(requestError)) {
+        setServers([]);
+        setError(null);
+        setReadOnly(true);
+      } else {
+        setReadOnly(false);
+        setError(
+          requestError instanceof Error
+            ? requestError.message
+            : "获取服务器列表失败",
+        );
+      }
+    } finally {
+      if (requestId === requestSequence.current) {
+        setLoading(false);
+        setRetrying(false);
+      }
+    }
+  }, []);
 
   useEffect(() => {
-    fetchServers();
+    void fetchServers();
+    return () => {
+      requestSequence.current += 1;
+      activeRequest.current?.abort();
+    };
   }, [fetchServers]);
 
   useLayoutEffect(() => {
@@ -112,6 +182,20 @@ export default function HomePage() {
           </button>
         </div>
       </div>
+    );
+  }
+
+  if (readOnly) {
+    return (
+      <ReadonlyDirectory
+        view="list"
+        query={searchTerm}
+        onQueryChange={setSearchTerm}
+        onRetry={() => {
+          void fetchServers();
+        }}
+        retrying={retrying}
+      />
     );
   }
 

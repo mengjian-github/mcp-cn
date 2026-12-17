@@ -1,9 +1,14 @@
 "use client";
 
+import { ReadonlyDirectory } from "@/components/ReadonlyDirectory";
+import {
+  fetchLiveDirectoryResource,
+  shouldUsePublicDirectory,
+} from "@/lib/public-directory";
 import { ServerInfo, ServerTool } from "@/schema";
 import { Text } from "@radix-ui/themes";
 import { useQuery } from "@tanstack/react-query";
-import { useParams, usePathname, useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { FC, useEffect, useState } from "react";
 import { Breadcrumb } from "./components/breadcrumb";
 import { ServerHeader } from "./components/server-header";
@@ -18,7 +23,6 @@ import { TabsSection } from "./components/tabs-section";
  */
 const ServerDetailPage: FC = () => {
   const router = useRouter();
-  const pathname = usePathname();
   const { id } = useParams<{ id: string }>();
   const serverId = id || "";
 
@@ -28,14 +32,14 @@ const ServerDetailPage: FC = () => {
   /**
    * 获取服务器详情
    */
-  const fetchServerDetail = async (): Promise<ServerInfo> => {
-    const response = await fetch(
+  const fetchServerDetail = async (
+    signal: AbortSignal,
+  ): Promise<ServerInfo> => {
+    const response = await fetchLiveDirectoryResource(
       `/api/servers/get_details?serverId=${serverId}`,
+      { signal },
     );
 
-    if (!response.ok) {
-      throw new Error(`API请求失败: ${response.status}`);
-    }
     const responseData = (await response.json()) as {
       code: number;
       data: ServerInfo;
@@ -51,12 +55,14 @@ const ServerDetailPage: FC = () => {
   // 使用 useQuery 请求服务器数据
   const serverQuery = useQuery({
     queryKey: ["serverDetail", serverId],
-    queryFn: fetchServerDetail,
+    queryFn: ({ signal }) => fetchServerDetail(signal),
     staleTime: 5 * 60 * 1000, // 数据5分钟内不会被标记为过期
     retry: 2, // 失败重试次数
   });
 
   const server = serverQuery.data;
+  const showReadonlyDirectory =
+    serverQuery.isError && shouldUsePublicDirectory(serverQuery.error);
 
   // 处理服务器数据的成功和错误状态
   useEffect(() => {
@@ -146,6 +152,8 @@ const ServerDetailPage: FC = () => {
     retry: false,
     networkMode: "always",
     refetchOnWindowFocus: false,
+    // 详情故障进入只读目录时不请求工具；正常详情保持原有工具状态处理。
+    enabled: serverQuery.isSuccess,
   });
 
   // 返回首页
@@ -166,6 +174,19 @@ const ServerDetailPage: FC = () => {
           <p className="mt-4 text-gray-600">正在加载服务详情...</p>
         </div>
       </div>
+    );
+  }
+
+  if (showReadonlyDirectory) {
+    return (
+      <ReadonlyDirectory
+        view="detail"
+        serverId={serverId}
+        onRetry={() => {
+          void serverQuery.refetch({ cancelRefetch: false });
+        }}
+        retrying={serverQuery.isFetching}
+      />
     );
   }
 

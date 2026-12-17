@@ -18,6 +18,7 @@ interface HeroSectionProps {
   description: string;
   stats: StatItem[];
   searchTerm: string;
+  searchInputRef?: React.Ref<HTMLInputElement>;
   onSearchChange: (value: string) => void;
 }
 
@@ -26,6 +27,7 @@ export const HeroSection: FC<HeroSectionProps> = ({
   description,
   stats,
   searchTerm,
+  searchInputRef,
   onSearchChange,
 }) => {
   const [isVisible, setIsVisible] = useState(true);
@@ -167,6 +169,7 @@ export const HeroSection: FC<HeroSectionProps> = ({
             >
               <div className="relative">
                 <input
+                  ref={searchInputRef}
                   type="search"
                   name="search"
                   autoComplete="off"

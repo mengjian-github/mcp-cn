@@ -1,5 +1,12 @@
 // @ts-check
 import createMDX from "@next/mdx";
+import { fileURLToPath } from 'node:url';
+
+// 仅接受明确的预览开关。检查 ID、会话 ID 和缺失凭据都不是预览标识。
+const preview = process.env.SHIPSITE_PREVIEW === '1' || process.env.SHIPSITE_PREVIEW === 'true';
+if (preview) {
+  process.env.NEXT_TELEMETRY_DISABLED = '1';
+}
 
 const withMDX = createMDX({
   extension: /\.mdx?$/,
@@ -36,6 +43,36 @@ const nextConfig = {
 
   // 安全头和缓存策略
   async headers() {
+    if (preview) {
+      return [{
+        source: '/(.*)',
+        headers: [
+          { key: 'Cache-Control', value: 'private, no-store, max-age=0, must-revalidate' },
+          { key: 'CDN-Cache-Control', value: 'no-store' },
+          { key: 'X-DNS-Prefetch-Control', value: 'off' },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+          {
+            key: 'Content-Security-Policy',
+            value: [
+              "default-src 'self'",
+              "connect-src 'self'",
+              "script-src 'self' 'unsafe-inline'",
+              "style-src 'self' 'unsafe-inline'",
+              "img-src 'self' data: blob:",
+              "font-src 'self' data:",
+              "worker-src 'none'",
+              "frame-src 'none'",
+              "object-src 'none'",
+              "form-action 'none'",
+              "base-uri 'self'",
+            ].join('; '),
+          },
+        ],
+      }];
+    }
     return [
       // HTML 文件短缓存策略 - 防止缓存旧版本的资源引用
       {
@@ -144,6 +181,7 @@ const nextConfig = {
   // 环境变量
   env: {
     SITE_URL: process.env.SITE_URL || 'https://mcp-cn.com',
+    MCP_DIRECTORY_PREVIEW: preview ? '1' : '0',
   },
 
   // async rewrites() {
@@ -155,5 +193,34 @@ const nextConfig = {
   //   ];
   // },
 };
+
+if (preview) {
+  // 不复用生产构建目录或其中的 fetch / 静态生成缓存。
+  nextConfig.distDir = '.next-preview';
+  nextConfig.images = { ...nextConfig.images, unoptimized: true };
+
+  // next/font 在编译时下载字体，必须在解析模块时就替换，而非仅在 JSX 中隐藏。
+  const systemFont = fileURLToPath(new URL('./src/lib/preview/system-font.ts', import.meta.url));
+  nextConfig.webpack = (config, { webpack }) => {
+    config.plugins.push(new webpack.NormalModuleReplacementPlugin(
+      /^@\/lib\/preview\/site-font$/, systemFont,
+    ));
+    return config;
+  };
+  nextConfig.turbopack = {
+    ...nextConfig.turbopack,
+    resolveAlias: { '@/lib/preview/site-font': './src/lib/preview/system-font.ts' },
+  };
+
+  // 在 public 文件匹配前接管旧 SW 的更新请求，绝不返回生产缓存脚本。
+  nextConfig.rewrites = async () => ({
+    beforeFiles: [
+      { source: '/sw.js', destination: '/api/version?retireWorker=1' },
+      { source: '/api/servers/register', destination: '/api/servers/increment-use-count' },
+    ],
+    afterFiles: [],
+    fallback: [],
+  });
+}
 
 export default withMDX(nextConfig);

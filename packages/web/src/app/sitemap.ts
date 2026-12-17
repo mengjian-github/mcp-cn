@@ -1,7 +1,12 @@
 import { MetadataRoute } from 'next';
+import { isPreview } from '@/lib/preview/mode';
+import { fixtureDate, previewServers } from '@/lib/preview/directory';
 
 // 获取所有服务器数据的函数
 async function getAllServers() {
+  // 静态生成阶段不访问 API、Worker 或任何本地监听端口。
+  if (isPreview) return previewServers();
+
   try {
     const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:7777'}/api/servers`, {
       next: { revalidate: 3600 } // 1小时重新验证
@@ -27,13 +32,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticPages: MetadataRoute.Sitemap = [
     {
       url: baseUrl,
-      lastModified: new Date(),
+      lastModified: isPreview ? new Date(fixtureDate) : new Date(),
       changeFrequency: 'daily',
       priority: 1.0,
     },
     {
       url: `${baseUrl}/playground`,
-      lastModified: new Date(),
+      lastModified: isPreview ? new Date(fixtureDate) : new Date(),
       changeFrequency: 'weekly', 
       priority: 0.8,
     },
@@ -54,7 +59,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const categories = Array.from(categoriesSet) as string[];
   const categoryPages: MetadataRoute.Sitemap = categories.map((category: string) => ({
     url: `${baseUrl}/category/${encodeURIComponent(category)}`,
-    lastModified: new Date(),
+    lastModified: isPreview ? new Date(fixtureDate) : new Date(),
     changeFrequency: 'weekly' as const,
     priority: 0.6,
   }));

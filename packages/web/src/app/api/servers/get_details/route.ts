@@ -1,4 +1,5 @@
-import { supabase } from '@/lib/supabase';
+import { isPreview } from '@/lib/preview/mode';
+import { previewEntryResponse } from '@/lib/preview/http';
 import { GetMcpServerResponse } from '@/types/server';
 import { NextRequest, NextResponse } from 'next/server';
 /**
@@ -8,6 +9,8 @@ import { NextRequest, NextResponse } from 'next/server';
 export async function GET(
   request: NextRequest,
 ) {
+  if (isPreview) return previewEntryResponse(request.nextUrl.searchParams, 'details');
+
   try {
     const searchParams = request.nextUrl.searchParams;
     const serverId = searchParams.get('serverId') || '';
@@ -81,6 +84,7 @@ export async function GET(
  * @returns 服务器详情
  */
 const getDetailsConditional = async (params: { serverId: string, qualifiedName: string }) => {
+  const { supabase } = await import('@/lib/supabase');
   const { serverId, qualifiedName } = params;
   if (qualifiedName) {
     return await supabase

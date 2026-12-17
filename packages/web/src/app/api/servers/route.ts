@@ -1,4 +1,5 @@
-import { supabase, supabaseAdmin } from '@/lib/supabase';
+import { isPreview } from '@/lib/preview/mode';
+import { previewListResponse, rejectPreviewWrite } from '@/lib/preview/http';
 import {
   ListMcpServersResponse
 } from '@/types/server';
@@ -9,7 +10,10 @@ import { NextRequest, NextResponse } from 'next/server';
  * 复制自McpServerService的listMcpServers函数
  */
 export async function GET(request: NextRequest) {
+  if (isPreview) return previewListResponse(request.nextUrl.searchParams);
+
   try {
+    const { supabase } = await import('@/lib/supabase');
     // 获取查询参数
     const searchParams = request.nextUrl.searchParams;
     const keywords = searchParams.get('keywords') || undefined;
@@ -76,6 +80,8 @@ export async function GET(request: NextRequest) {
  * 注册MCP服务器
  */
 export async function POST(request: Request) {
+  if (isPreview) return rejectPreviewWrite();
+
   try {
     const body = await request.json();
     const response = NextResponse.json({

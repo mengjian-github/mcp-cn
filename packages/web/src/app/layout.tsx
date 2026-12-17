@@ -1,4 +1,5 @@
-import { Inter } from "next/font/google";
+import { inter } from "@/lib/preview/site-font";
+import { isPreview } from "@/lib/preview/mode";
 import type { Metadata, Viewport } from "next";
 
 // 导入基础样式
@@ -12,12 +13,6 @@ import { Toaster } from "@/components/toaster";
 import { Theme } from "@radix-ui/themes";
 import { Providers } from "../components/providers";
 import VersionChecker from "@/components/VersionChecker";
-
-const inter = Inter({
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-inter",
-});
 
 // SEO 元数据配置
 export const metadata: Metadata = {
@@ -116,14 +111,18 @@ export default function RootLayout({
     <html lang="zh-CN" className={`light-theme ${inter.variable}`}>
       <head>
         {/* 预连接到重要的第三方域名 */}
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        {!isPreview && (
+          <>
+            <link rel="preconnect" href="https://fonts.googleapis.com" />
+            <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+          </>
+        )}
 
         {/* Favicon 和图标 */}
         <link rel="icon" href="/favicon.ico" sizes="32x32" />
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.svg" />
-        <link rel="manifest" href="/manifest.json" />
+        {!isPreview && <link rel="manifest" href="/manifest.json" />}
 
         {/* 其他尺寸的图标 */}
         <link rel="icon" type="image/svg+xml" href="/favicon-16x16.png.svg" sizes="16x16" />
@@ -159,7 +158,7 @@ export default function RootLayout({
             })
           }}
         />
-        <script
+        {!isPreview && <script
           dangerouslySetInnerHTML={{
             __html: `
               // 注册 Service Worker
@@ -221,7 +220,7 @@ export default function RootLayout({
               }
             `,
           }}
-        />
+        />}
       </head>
       <body className={inter.className}>
         <Providers>
@@ -235,7 +234,7 @@ export default function RootLayout({
             </div>
           </Theme>
           <Toaster />
-          <VersionChecker />
+          {!isPreview && <VersionChecker />}
         </Providers>
       </body>
     </html>

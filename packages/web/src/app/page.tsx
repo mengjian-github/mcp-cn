@@ -25,6 +25,7 @@ export default function HomePage() {
   const activeRequest = useRef<AbortController | null>(null);
   const requestSequence = useRef(0);
   const hasCompletedRequest = useRef(false);
+  const resultsRef = useRef<HTMLElement>(null);
 
   const fetchServers = useCallback(async () => {
     const requestId = ++requestSequence.current;
@@ -118,17 +119,26 @@ export default function HomePage() {
     setSearchTerm("");
   };
 
+  const query = searchTerm.trim().toLowerCase();
   const filteredServers = servers.filter(
     (server) =>
-      searchTerm === "" ||
-      (getPackageName(server.package_url) || "")
-        .toLowerCase()
-        .includes(searchTerm.toLowerCase()) ||
-      (server.display_name || "")
-        .toLowerCase()
-        .includes(searchTerm.toLowerCase()) ||
-      server.description.toLowerCase().includes(searchTerm.toLowerCase()),
+      query === "" ||
+      (getPackageName(server.package_url) || "").toLowerCase().includes(query) ||
+      (server.display_name || "").toLowerCase().includes(query) ||
+      server.description.toLowerCase().includes(query),
   );
+
+  const handleSearchSubmit = () => {
+    if (!query) return;
+
+    // 等待过滤结果渲染及输入框失焦，再定位到粘性导航下方。
+    requestAnimationFrame(() => {
+      const results = resultsRef.current;
+      if (!results) return;
+      results.focus({ preventScroll: true });
+      results.scrollIntoView({ block: "start", behavior: "instant" });
+    });
+  };
 
   // 直接根据数据库标记统计国内服务
   const domesticServers = servers.filter(server => server.is_domestic === true);
@@ -306,13 +316,20 @@ export default function HomePage() {
         <OneClickInstallBanner />
         <HeroSection
           title="MCP Hub 中国"
-          description="不追求大而全，只推荐最优质的 MCP 服务。每一个工具都经过精心筛选，让 AI 应用真正强大。"
+          description="按名称、包名或简介查找 MCP 服务。"
           stats={stats}
           searchTerm={searchTerm}
+          matchCount={filteredServers.length}
           onSearchChange={setSearchTerm}
+          onSearchSubmit={handleSearchSubmit}
         />
 
-        <section className="relative z-10 bg-white/70 backdrop-blur-sm border-t border-gray-200/40">
+        <section
+          ref={resultsRef}
+          tabIndex={-1}
+          aria-label="MCP 服务搜索结果"
+          className="relative z-10 scroll-mt-20 bg-white/70 backdrop-blur-sm border-t border-gray-200/40 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600"
+        >
           <div className="w-full max-w-7xl mx-auto px-6 py-16">
             <Flex className="justify-center w-full bg-transparent md:flex-row flex-col">
               <ContentArea

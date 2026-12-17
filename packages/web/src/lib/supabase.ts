@@ -1,11 +1,50 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { isPreviewRuntime, resolveDataConfig } from './preview-data';
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+/**
+ * Resolve fetch at call time so tests and hosting runtimes can intercept every
+ * request. Preview requests explicitly bypass Next's application data cache;
+ * production requests retain their original request options.
+ */
+const dataFetch: typeof fetch = (input, init) => {
+  if (isPreviewRuntime()) {
+    return globalThis.fetch(input, { ...init, cache: 'no-store' });
+  }
+  return globalThis.fetch(input, init);
+};
 
-// 客户端使用 anon key
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+export function getSupabaseClient(): SupabaseClient {
+  const config = resolveDataConfig();
+  return createClient(config.supabaseUrl, config.supabaseAnonKey, {
+    global: { fetch: dataFetch },
+  });
+}
 
-// 服务端 API 使用 service role key (用于写操作)
-export const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
+export function getSupabaseAdminClient(): SupabaseClient {
+  const config = resolveDataConfig();
+  return createClient(config.supabaseUrl, config.supabaseServiceRoleKey, {
+    global: { fetch: dataFetch },
+  });
+}
+
+/**
+ * Preserve the existing exports without constructing clients or reading live
+ * configuration at module import/build time. The lazy boundary also ensures a
+ * missing or production-equivalent preview configuration throws before any
+ * outbound request can be initiated.
+ */
+function lazyClient(admin: boolean): SupabaseClient {
+  return new Proxy({} as SupabaseClient, {
+    get(_target, property) {
+      const client = admin ? getSupabaseAdminClient() : getSupabaseClient();
+      const value = Reflect.get(client, property) as unknown;
+      return typeof value === 'function' ? value.bind(client) : value;
+    },
+  });
+}
+
+// Client reads use the anonymous key.
+export const supabase = lazyClient(false);
+
+// Server writes use the service-role key and remain server-only.
+export const supabaseAdmin = lazyClient(true);

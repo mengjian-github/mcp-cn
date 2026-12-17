@@ -1,8 +1,21 @@
 import { MetadataRoute } from 'next';
+import { isPreviewRuntime } from '@/lib/preview-data';
+import { getSupabaseClient } from '@/lib/supabase';
 
 // 获取所有服务器数据的函数
 async function getAllServers() {
   try {
+    if (isPreviewRuntime()) {
+      // Build-time candidate reads use the same fail-closed isolated boundary
+      // as route handlers and never enter Next's shared application data cache.
+      const { data, error } = await getSupabaseClient()
+        .from('mcp_servers')
+        .select('server_id, updated_at, created_at, tag');
+      if (error) throw error;
+      return data || [];
+    }
+
+    // Preserve the production sitemap's existing application API route.
     const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:7777'}/api/servers`, {
       next: { revalidate: 3600 } // 1小时重新验证
     });

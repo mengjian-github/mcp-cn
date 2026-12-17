@@ -1,3 +1,4 @@
+import { applyPreviewCacheIsolation, isPreviewRuntime } from '@/lib/preview-data';
 import { supabase, supabaseAdmin } from '@/lib/supabase';
 import {
   ListMcpServersResponse
@@ -48,9 +49,15 @@ export async function GET(request: NextRequest) {
 
     const nextResponse = NextResponse.json(response);
 
-    // 设置缓存控制头 - 允许缓存5分钟
-    nextResponse.headers.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=3600');
-    nextResponse.headers.set('CDN-Cache-Control', 'public, s-maxage=300');
+    if (isPreviewRuntime()) {
+      // Candidate responses must not read or populate production browser, CDN,
+      // Worker or application cache entries.
+      applyPreviewCacheIsolation(nextResponse);
+    } else {
+      // 设置缓存控制头 - 生产环境允许缓存5分钟
+      nextResponse.headers.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=3600');
+      nextResponse.headers.set('CDN-Cache-Control', 'public, s-maxage=300');
+    }
 
     return nextResponse;
   } catch (error: any) {

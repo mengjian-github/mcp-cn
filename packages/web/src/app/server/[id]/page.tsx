@@ -1,6 +1,7 @@
 "use client";
 
 import { ServerInfo, ServerTool } from "@/schema";
+import { applicationFetch } from "@/utils";
 import { Text } from "@radix-ui/themes";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, usePathname, useRouter } from "next/navigation";
@@ -31,7 +32,7 @@ const ServerDetailPage: FC = () => {
    * 获取服务器详情
    */
   const fetchServerDetail = async (): Promise<ServerInfo> => {
-    const response = await fetch(
+    const response = await applicationFetch(
       `/api/servers/get_details?serverId=${serverId}`,
     );
 
@@ -107,7 +108,7 @@ const ServerDetailPage: FC = () => {
    * 获取工具数据
    */
   const fetchTools = async (): Promise<ServerTool[]> => {
-    const response = await fetch(
+    const response = await applicationFetch(
       `/api/meta_info/get_tools?serverId=${serverId}`,
     );
 

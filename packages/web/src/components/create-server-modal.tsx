@@ -1,6 +1,7 @@
 "use client";
 
 import { useServerStore } from "@/store/server";
+import { applicationFetch, isPreviewBrowser } from "@/utils";
 import { Editor, loader } from "@monaco-editor/react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Cross2Icon } from "@radix-ui/react-icons";
@@ -142,13 +143,27 @@ const CreateServerModal: FC<CreateServerModalProps> = ({
     setIsClient(true);
   }, []);
 
-  // 配置 Monaco Editor
+  // 配置 Monaco Editor：候选预览使用本地打包资源，不访问外部 CDN
   useEffect(() => {
-    loader.config({
-      paths: {
-        vs: "https://cdn.jsdelivr.net/npm/monaco-editor@0.52.0/min/vs",
-      },
+    if (!isPreviewBrowser()) {
+      loader.config({
+        paths: {
+          vs: "https://cdn.jsdelivr.net/npm/monaco-editor@0.52.0/min/vs",
+        },
+      });
+      return;
+    }
+
+    let active = true;
+    void import("monaco-editor").then((monacoInstance) => {
+      if (active) {
+        loader.config({ monaco: monacoInstance });
+      }
     });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   // 如果外部未提供位置，则内部计算
@@ -314,7 +329,7 @@ const CreateServerModal: FC<CreateServerModalProps> = ({
 
         // 获取服务器工具信息
         try {
-          await fetch(
+          await applicationFetch(
             `/api/meta_info/get_tools?qualifiedName=${Object.keys(configObj)[0]}`,
           );
         } catch (error) {

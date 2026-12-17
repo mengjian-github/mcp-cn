@@ -16,7 +16,9 @@
     "format": "prettier --write \"src/**/*.{ts,tsx,css,less,json,md}\"",
     "clean": "rimraf .next out dist",
     "typecheck": "tsc --noEmit",
-    "test": "node --test cloudflare-workers/api-cache.test.mjs"
+    "test": "node --test cloudflare-workers/api-cache.test.mjs && tsx --test tests/preview-data.test.ts tests/preview-surfaces.spec.ts",
+    "test:isolation": "tsx --test tests/preview-data.test.ts tests/preview-surfaces.spec.ts",
+    "test:browser": "tsx --test tests/preview-surfaces.spec.ts"
   },
   "dependencies": {
     "@docsearch/react": "^3.9.0",

@@ -3,13 +3,19 @@
 import dynamic from 'next/dynamic';
 import { FC } from 'react';
 import { type EditorProps } from '@monaco-editor/react';
+import { isPreviewBrowser } from '@/utils/base';
 
 const MonacoEditor = dynamic(
   () => {
     if (typeof window === 'undefined') {
       return Promise.resolve(() => null);
     }
-    return import('@monaco-editor/react').then((mod) => {
+    return import('@monaco-editor/react').then(async (mod) => {
+      if (isPreviewBrowser()) {
+        // Candidate previews use the bundled editor, never a live CDN.
+        const monacoInstance = await import('monaco-editor');
+        mod.loader.config({ monaco: monacoInstance });
+      }
       const { default: Editor } = mod;
       return (props: EditorProps) => (
         <Editor

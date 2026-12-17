@@ -1,4 +1,4 @@
-import { supabase, supabaseAdmin } from '@/lib/supabase';
+import { getSupabase, supabaseErrorResponse } from '@/lib/supabase';
 import {
   ListMcpServersResponse
 } from '@/types/server';
@@ -17,6 +17,7 @@ export async function GET(request: NextRequest) {
     const pageSize = searchParams.get('pageSize') ? parseInt(searchParams.get('pageSize')!) : 10;
 
     // 构造 supabase 查询
+    const supabase = getSupabase();
     let query = supabase
       .from('mcp_servers')
       .select('*', { count: 'exact' })
@@ -31,9 +32,11 @@ export async function GET(request: NextRequest) {
     const to = from + pageSize - 1;
     query = query.range(from, to);
 
-    const { data, error, count } = await query;
+    const { data, error, count, status } = await query;
 
-    if (error) throw error;
+    if (error || status === 0 || status >= 500) {
+      return supabaseErrorResponse(error, status);
+    }
 
     const response: ListMcpServersResponse = {
       code: 0,
@@ -53,22 +56,8 @@ export async function GET(request: NextRequest) {
     nextResponse.headers.set('CDN-Cache-Control', 'public, s-maxage=300');
 
     return nextResponse;
-  } catch (error: any) {
-    console.error('listMcpServers error:', error);
-    const errorResponse = NextResponse.json(
-      {
-        code: 500,
-        message: error.message || '服务器内部错误'
-      },
-      { status: 500 }
-    );
-
-    // 错误响应也不缓存
-    errorResponse.headers.set('Cache-Control', 'no-cache, no-store, must-revalidate');
-    errorResponse.headers.set('Pragma', 'no-cache');
-    errorResponse.headers.set('Expires', '0');
-
-    return errorResponse;
+  } catch (error) {
+    return supabaseErrorResponse(error);
   }
 }
 
@@ -90,11 +79,11 @@ export async function POST(request: Request) {
     response.headers.set('Expires', '0');
 
     return response;
-  } catch (error: any) {
+  } catch {
     const errorResponse = NextResponse.json(
       {
         code: 500,
-        message: error.message || '服务器内部错误'
+        message: '服务器内部错误'
       },
       { status: 500 }
     );

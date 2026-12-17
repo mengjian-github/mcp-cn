@@ -1,4 +1,4 @@
-import { supabase } from '@/lib/supabase';
+import { getSupabase, supabaseErrorResponse } from '@/lib/supabase';
 import { NextRequest, NextResponse } from 'next/server';
 
 const headers = {
@@ -7,25 +7,23 @@ const headers = {
   Expires: '0',
 };
 
-function toolsError() {
-  return NextResponse.json(
-    { code: 500, message: '工具加载失败，请稍后重试。' },
-    { status: 500, headers }
-  );
+function toolsError(error?: unknown, status?: number) {
+  return supabaseErrorResponse(error, status, '工具加载失败，请稍后重试。');
 }
 
 /** 获取服务器工具列表 */
 export async function GET(request: NextRequest) {
   try {
     const serverId = request.nextUrl.searchParams.get('serverId') || '';
-    const { data, error } = await supabase
+    const supabase = getSupabase();
+    const { data, error, status } = await supabase
       .from('mcp_server_metainfo')
       .select('*')
       .eq('server_id', serverId)
       .maybeSingle();
 
-    if (error) {
-      return toolsError();
+    if (error || status === 0 || status >= 500) {
+      return toolsError(error, status);
     }
 
     // maybeSingle 仅在没有匹配记录时返回无错误的 null，多条记录仍报错。
@@ -65,7 +63,7 @@ export async function GET(request: NextRequest) {
       { code: 0, message: 'success', data: { ...data, tools } },
       { headers }
     );
-  } catch {
-    return toolsError();
+  } catch (error) {
+    return toolsError(error);
   }
 }

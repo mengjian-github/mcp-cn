@@ -1,4 +1,4 @@
-import { supabaseAdmin } from '@/lib/supabase';
+import { getSupabaseAdmin, supabaseErrorResponse } from '@/lib/supabase';
 import { NextRequest, NextResponse } from 'next/server';
 
 /**
@@ -19,17 +19,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    console.info('incrementUseCount params:', { qualifiedName });
-
-            // 使用 Supabase 更新使用次数 - 先获取当前值，然后增加1
-    const { data: currentServer, error: fetchError } = await supabaseAdmin
+    // 使用 Supabase 更新使用次数 - 先获取当前值，然后增加1
+    const supabaseAdmin = getSupabaseAdmin();
+    const { data: currentServer, error: fetchError, status: fetchStatus } = await supabaseAdmin
       .from('mcp_servers')
       .select('use_count')
       .eq('qualified_name', qualifiedName)
       .single();
 
     if (fetchError) {
-      console.error('Fetch server error:', fetchError);
       if (fetchError.code === 'PGRST116') {
         return NextResponse.json(
           {
@@ -39,16 +37,10 @@ export async function POST(request: NextRequest) {
           { status: 404 }
         );
       }
-      return NextResponse.json(
-        {
-          code: 500,
-          message: '获取服务器信息失败'
-        },
-        { status: 500 }
-      );
+      return supabaseErrorResponse(fetchError, fetchStatus, '获取服务器信息失败');
     }
 
-    const { error } = await supabaseAdmin
+    const { error, status } = await supabaseAdmin
       .from('mcp_servers')
       .update({
         use_count: (currentServer.use_count || 0) + 1,
@@ -56,15 +48,8 @@ export async function POST(request: NextRequest) {
       })
       .eq('qualified_name', qualifiedName);
 
-        if (error) {
-      console.error('Database update error:', error);
-      return NextResponse.json(
-        {
-          code: 500,
-          message: '更新使用次数失败'
-        },
-        { status: 500 }
-      );
+    if (error || status === 0 || status >= 500) {
+      return supabaseErrorResponse(error, status, '更新使用次数失败');
     }
 
     const successResponse = NextResponse.json({
@@ -78,14 +63,7 @@ export async function POST(request: NextRequest) {
     successResponse.headers.set('Expires', '0');
 
     return successResponse;
-  } catch (error: any) {
-    console.error('incrementUseCount error:', error);
-    return NextResponse.json(
-      {
-        code: 500,
-        message: error.message || '服务器内部错误'
-      },
-      { status: 500 }
-    );
+  } catch (error) {
+    return supabaseErrorResponse(error);
   }
 }

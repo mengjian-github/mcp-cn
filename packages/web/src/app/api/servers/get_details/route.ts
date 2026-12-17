@@ -1,4 +1,4 @@
-import { supabase } from '@/lib/supabase';
+import { getSupabase, supabaseErrorResponse } from '@/lib/supabase';
 import { GetMcpServerResponse } from '@/types/server';
 import { NextRequest, NextResponse } from 'next/server';
 /**
@@ -12,10 +12,9 @@ export async function GET(
     const searchParams = request.nextUrl.searchParams;
     const serverId = searchParams.get('serverId') || '';
     const qualifiedName = searchParams.get('qualifiedName') || '';
-    console.info('getMcpServerDetails params:', { serverId, qualifiedName });
 
     // 查询supabase
-    const { data, error } = await getDetailsConditional({ serverId, qualifiedName });
+    const { data, error, status } = await getDetailsConditional({ serverId, qualifiedName });
 
     if (error) {
       if (error.code === 'PGRST116') { // not found
@@ -34,7 +33,7 @@ export async function GET(
         
         return notFoundResponse;
       }
-      throw error;
+      return supabaseErrorResponse(error, status);
     }
 
     const response: GetMcpServerResponse = {
@@ -54,22 +53,8 @@ export async function GET(
     nextResponse.headers.set('Expires', '0');
     
     return nextResponse;
-  } catch (error: any) {
-    console.error('getMcpServerDetails error:', error);
-    const errorResponse = NextResponse.json(
-      {
-        code: 500,
-        message: error.message || '服务器内部错误'
-      },
-      { status: 500 }
-    );
-    
-    // 错误响应也不缓存
-    errorResponse.headers.set('Cache-Control', 'no-cache, no-store, must-revalidate');
-    errorResponse.headers.set('Pragma', 'no-cache');
-    errorResponse.headers.set('Expires', '0');
-    
-    return errorResponse;
+  } catch (error) {
+    return supabaseErrorResponse(error);
   }
 }
 
@@ -82,6 +67,7 @@ export async function GET(
  */
 const getDetailsConditional = async (params: { serverId: string, qualifiedName: string }) => {
   const { serverId, qualifiedName } = params;
+  const supabase = getSupabase();
   if (qualifiedName) {
     return await supabase
       .from('mcp_servers')

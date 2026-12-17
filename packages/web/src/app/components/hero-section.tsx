@@ -3,7 +3,7 @@
 import { MagnifyingGlassIcon } from "@radix-ui/react-icons";
 import { Heading, Text } from "@radix-ui/themes";
 import { motion } from "motion/react";
-import { FC, useEffect, useState } from "react";
+import { FC, useEffect, useRef, useState } from "react";
 import { AnimatedCounter } from "./animated-counter";
 import { Sparkles, Zap, Users, Globe } from "lucide-react";
 
@@ -29,6 +29,7 @@ export const HeroSection: FC<HeroSectionProps> = ({
   onSearchChange,
 }) => {
   const [isVisible, setIsVisible] = useState(true);
+  const searchInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setIsVisible(true);
@@ -43,7 +44,7 @@ export const HeroSection: FC<HeroSectionProps> = ({
   ];
 
   return (
-    <header className="relative overflow-hidden flex items-center min-h-[85vh] pt-8 pb-16" role="banner">
+    <header className="relative" role="banner">
       {/* 增强背景效果 */}
       <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
         {/* 动态渐变背景 */}
@@ -81,138 +82,91 @@ export const HeroSection: FC<HeroSectionProps> = ({
         <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxwYXRoIGZpbGw9IiNGMEY0RjgiIGQ9Ik0wIDBoNjB2NjBIMHoiLz48cGF0aCBkPSJNNjAgMzBjMCAxNi41NjktMTMuNDMxIDMwLTMwIDMwQzEzLjQzMSA2MCAwIDQ2LjU2OSAwIDMwIDAgMTMuNDMxIDEzLjQzMSAwIDMwIDBjMTYuNTY5IDAgMzAgMTMuNDMxIDMwIDMweiIgc3Ryb2tlPSIjRTZFQkYxIiBzdHJva2Utd2lkdGg9Ii41Ii8+PC9nPjwvc3ZnPg==')] opacity-[0.02]" />
       </div>
 
-      <div className="max-w-7xl mx-auto px-6 py-16 relative z-[1] w-full">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-          {/* Left content */}
-          <motion.div
-            className="lg:col-span-7 text-left"
-            initial={{ opacity: 0, y: 40 }}
-            animate={{
-              opacity: isVisible ? 1 : 0,
-              y: isVisible ? 0 : 40,
-            }}
-            transition={{ duration: 0.8, ease: [0.23, 1, 0.32, 1] }}
-          >
-            {/* 标签徽章 */}
-            <motion.div
-              className="inline-flex items-center px-4 py-2 mb-8 rounded-full bg-gradient-to-r from-blue-100 to-indigo-100 border border-blue-200/50 backdrop-blur-sm"
-              initial={{ opacity: 0, scale: 0.8 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.3, duration: 0.5 }}
-            >
-              <Sparkles className="w-4 h-4 text-blue-600 mr-2" />
-              <Text className="text-blue-800 font-semibold text-sm">
-                🇨🇳 精选优质 MCP 服务平台
-              </Text>
-            </motion.div>
-
-            {/* 主标题 */}
-            <Heading as="h1" className="text-4xl sm:text-5xl lg:text-6xl font-bold mb-6 tracking-tight [text-wrap:balance] leading-[1.1]">
-              <motion.span
-                className="inline-block relative"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.4, duration: 0.6 }}
-              >
-                <span className="relative z-10 text-transparent bg-clip-text bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-600">
-                  {title}
-                </span>
-                <motion.span
-                  className="absolute -bottom-2 left-0 w-full h-4 bg-gradient-to-r from-blue-200/60 to-indigo-200/60 rounded-full -z-0"
-                  initial={{ scaleX: 0 }}
-                  animate={{ scaleX: 1 }}
-                  transition={{ delay: 0.8, duration: 0.8, ease: "easeOut" }}
-                />
-              </motion.span>
-            </Heading>
-
-            {/* 描述文字 */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.6, duration: 0.6 }}
-            >
-              <Text className="text-lg sm:text-xl text-gray-600 mb-8 max-w-2xl leading-relaxed [text-wrap:balance]">
-                {description}
-              </Text>
+      <div className="relative z-[1] mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-9 lg:py-10">
+        <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
+          <div className="min-w-0 text-left lg:col-span-7">
+            <h1 className="text-3xl font-bold leading-tight tracking-tight [overflow-wrap:anywhere] [text-wrap:balance] sm:text-5xl xl:text-6xl">
+              <span className="bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-600 bg-clip-text text-transparent">
+                {title}
+              </span>
+            </h1>
               
-              {/* 特色标签 */}
-              <div className="flex flex-wrap gap-3 mb-10">
-                {[
-                  "✨ 精选推荐",
-                  "🔧 高质量工具",
-                  "📚 中文文档",
-                  "🤝 社区驱动"
-                ].map((tag, index) => (
-                  <motion.span
-                    key={tag}
-                    className="px-3 py-1 text-sm bg-white/60 backdrop-blur-sm border border-gray-200/50 rounded-full text-gray-700 font-medium"
-                    initial={{ opacity: 0, scale: 0.8 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ delay: 0.8 + index * 0.1, duration: 0.4 }}
-                  >
-                    {tag}
-                  </motion.span>
-                ))}
-              </div>
-            </motion.div>
-
-            {/* 搜索框 */}
-            <motion.div
-              className="relative max-w-xl mb-16"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 1, duration: 0.6 }}
+            <form
               role="search"
+              aria-label="MCP 服务搜索"
+              className="mt-4 flex w-full min-w-0 items-center gap-2 rounded-2xl border border-blue-200 bg-white p-1.5 pl-4 shadow-lg shadow-blue-900/5 transition-colors focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-500/30 sm:mt-6 sm:pl-5"
+              onSubmit={(event) => {
+                event.preventDefault();
+                onSearchChange(searchTerm);
+                searchInput.current?.focus();
+              }}
             >
-              <div className="relative">
-                <input
-                  type="search"
-                  name="search"
-                  autoComplete="off"
-                  aria-label="搜索 MCP 服务"
-                  className="w-full h-16 pl-6 pr-16 bg-white/90 backdrop-blur-sm rounded-2xl border border-blue-200/50 shadow-xl shadow-blue-900/5 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 focus:shadow-2xl focus:shadow-blue-900/10 text-gray-700 text-lg placeholder:text-gray-400"
-                  placeholder="🔍 搜索精选 MCP 服务，发现 AI 的无限可能..."
-                  value={searchTerm}
-                  onChange={(e) => {
-                    onSearchChange(e.target.value);
-                  }}
-                />
-                <motion.button
-                  type="button"
-                  aria-label="执行搜索"
-                  className="absolute h-12 w-12 bg-gradient-to-r from-blue-500 to-indigo-600 text-white flex items-center justify-center rounded-xl right-2 top-2 transition-all duration-200 hover:from-blue-600 hover:to-indigo-700 shadow-lg"
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                >
-                  <MagnifyingGlassIcon width={20} height={20} />
-                </motion.button>
-              </div>
+              <input
+                ref={searchInput}
+                type="search"
+                name="search"
+                autoComplete="off"
+                enterKeyHint="search"
+                aria-label="搜索 MCP 服务，按名称、包名或简介查找"
+                className="min-h-11 min-w-0 flex-1 bg-transparent text-base text-gray-900 placeholder:text-gray-500 focus:outline-none sm:text-lg"
+                placeholder="搜索 MCP 服务"
+                value={searchTerm}
+                onChange={(event) => onSearchChange(event.target.value)}
+              />
+              <button
+                type="submit"
+                aria-label="执行搜索"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm transition-colors hover:from-blue-700 hover:to-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 sm:h-12 sm:w-12"
+              >
+                <MagnifyingGlassIcon aria-hidden="true" width={22} height={22} />
+              </button>
+            </form>
               
-              {/* 搜索提示 */}
-              <div className="flex items-center gap-2 mt-3 text-sm text-gray-500">
-                <span>热门搜索:</span>
-                {["文件操作", "数据库", "网络请求", "AI工具"].map((keyword, index) => (
+            <div className="mt-3 flex min-w-0 flex-col gap-2 text-sm sm:flex-row sm:flex-wrap sm:items-center">
+              <span className="font-medium text-gray-600">热门搜索</span>
+              <div className="grid min-w-0 grid-cols-4 gap-1.5 sm:flex sm:flex-wrap sm:gap-2">
+                {["文件操作", "数据库", "网络请求", "AI工具"].map((keyword) => (
                   <button
                     key={keyword}
+                    type="button"
                     onClick={() => onSearchChange(keyword)}
-                    className="px-2 py-1 bg-gray-100/80 hover:bg-blue-100/80 rounded-md transition-colors duration-200 hover:text-blue-600"
+                    className="min-h-10 min-w-0 rounded-lg bg-blue-50 px-1 py-2 text-sm font-medium text-blue-800 transition-colors [overflow-wrap:anywhere] hover:bg-blue-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 sm:px-3"
                   >
                     {keyword}
                   </button>
                 ))}
               </div>
-            </motion.div>
+            </div>
+
+            <div className="mt-5 min-w-0 sm:mt-6">
+              <div className="inline-flex max-w-full items-center gap-2 text-sm font-semibold text-blue-800">
+                <Sparkles aria-hidden="true" className="h-4 w-4 shrink-0 text-blue-600" />
+                <span className="min-w-0 [overflow-wrap:anywhere]">🇨🇳 精选优质 MCP 服务平台</span>
+              </div>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-600 [overflow-wrap:anywhere] sm:text-base sm:leading-7">
+                {description}
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {["✨ 精选推荐", "🔧 高质量工具", "📚 中文文档", "🤝 社区驱动"].map((tag) => (
+                  <span
+                    key={tag}
+                    className="max-w-full rounded-full border border-gray-200 bg-white/70 px-3 py-1 text-xs font-medium text-gray-600 [overflow-wrap:anywhere] sm:text-sm"
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            </div>
 
             {/* 移动端统计数据 */}
-            <div className="grid grid-cols-2 gap-4 lg:hidden">
+            <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:hidden">
               {enhancedStats.map((stat, index) => (
                 <motion.div
                   key={stat.label}
-                  className="p-4 rounded-xl bg-white/60 backdrop-blur-sm border border-gray-200/50 shadow-sm hover:shadow-md transition-all duration-200"
+                  className="min-w-0 rounded-xl border border-gray-200/50 bg-white/60 p-3 shadow-sm backdrop-blur-sm transition-shadow [overflow-wrap:anywhere] hover:shadow-md sm:p-4"
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: isVisible ? 1 : 0, y: isVisible ? 0 : 20 }}
-                  transition={{ duration: 0.5, delay: 1.2 + 0.1 * index }}
+                  transition={{ duration: 0.4, delay: 0.05 * index }}
                 >
                   <div className="flex items-center gap-2 mb-2">
                     <div className={`p-1.5 rounded-lg bg-gradient-to-r ${stat.color} text-white`}>
@@ -227,21 +181,21 @@ export const HeroSection: FC<HeroSectionProps> = ({
                 </motion.div>
               ))}
             </div>
-          </motion.div>
+          </div>
 
           {/* 右侧桌面端统计数据 */}
           <motion.div
-            className="lg:col-span-5 hidden lg:block"
+            className="hidden min-w-0 lg:col-span-5 lg:block"
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: isVisible ? 1 : 0, scale: isVisible ? 1 : 0.95 }}
-            transition={{ duration: 0.8, delay: 0.4 }}
+            transition={{ duration: 0.4 }}
           >
-            <div className="bg-white/70 backdrop-blur-lg p-8 rounded-3xl border border-blue-100/70 shadow-2xl shadow-blue-900/5 relative overflow-hidden">
+            <div className="relative rounded-3xl border border-blue-100/70 bg-white/70 p-5 shadow-xl shadow-blue-900/5 backdrop-blur-lg xl:p-6">
               {/* 装饰背景 */}
-              <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-blue-400/10 to-transparent rounded-bl-3xl"></div>
+              <div aria-hidden="true" className="absolute right-0 top-0 h-32 w-32 rounded-bl-3xl rounded-tr-3xl bg-gradient-to-bl from-blue-400/10 to-transparent"></div>
               
               <div className="relative z-10">
-                <div className="flex items-center gap-3 mb-8">
+                <div className="mb-4 flex items-center gap-3">
                   <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center">
                     <Sparkles className="w-5 h-5 text-white" />
                   </div>
@@ -250,17 +204,17 @@ export const HeroSection: FC<HeroSectionProps> = ({
                   </Heading>
                 </div>
 
-                <div className="grid grid-cols-2 gap-6">
+                <div className="grid grid-cols-2 gap-3">
                   {enhancedStats.map((stat, index) => (
                     <motion.div
                       key={stat.label}
-                      className="relative group"
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{ opacity: isVisible ? 1 : 0, y: isVisible ? 0 : 20 }}
-                      transition={{ duration: 0.6, delay: 0.6 + 0.1 * index }}
+                      className="group relative min-w-0 [overflow-wrap:anywhere]"
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: isVisible ? 1 : 0, y: isVisible ? 0 : 12 }}
+                      transition={{ duration: 0.4, delay: 0.05 * index }}
                     >
-                      <div className="p-4 rounded-2xl bg-gradient-to-br from-white/50 to-white/30 border border-white/50 backdrop-blur-sm group-hover:from-white/70 group-hover:to-white/50 transition-all duration-300 group-hover:shadow-lg">
-                        <div className="flex items-center gap-2 mb-3">
+                      <div className="rounded-2xl border border-white/50 bg-gradient-to-br from-white/50 to-white/30 p-3 backdrop-blur-sm transition-shadow group-hover:shadow-lg">
+                        <div className="mb-2 flex items-center gap-2">
                           <div className={`p-2 rounded-lg bg-gradient-to-r ${stat.color} text-white shadow-sm`}>
                             {stat.icon}
                           </div>
@@ -268,7 +222,7 @@ export const HeroSection: FC<HeroSectionProps> = ({
                         
                         <AnimatedCounter
                           value={stat.value}
-                          className={`text-3xl font-bold mb-2 block text-transparent bg-clip-text bg-gradient-to-r ${stat.color}`}
+                          className={`mb-1 block bg-gradient-to-r bg-clip-text text-3xl font-bold text-transparent ${stat.color}`}
                         />
                         
                         <div className="text-sm text-gray-600 font-semibold">
@@ -280,7 +234,7 @@ export const HeroSection: FC<HeroSectionProps> = ({
                 </div>
 
                 {/* 底部说明 */}
-                <div className="mt-6 p-4 bg-gradient-to-r from-blue-50/50 to-indigo-50/50 rounded-xl border border-blue-100/30">
+                <div className="mt-4 border-t border-blue-100/70 pt-3">
                   <div className="flex items-center gap-2 text-sm text-blue-700">
                     <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
                     <span className="font-medium">数据实时更新</span>

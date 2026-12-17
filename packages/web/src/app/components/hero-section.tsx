@@ -18,7 +18,9 @@ interface HeroSectionProps {
   description: string;
   stats: StatItem[];
   searchTerm: string;
+  matchCount: number;
   onSearchChange: (value: string) => void;
+  onSearchSubmit: () => void;
 }
 
 export const HeroSection: FC<HeroSectionProps> = ({
@@ -26,10 +28,13 @@ export const HeroSection: FC<HeroSectionProps> = ({
   description,
   stats,
   searchTerm,
+  matchCount,
   onSearchChange,
+  onSearchSubmit,
 }) => {
   const [isVisible, setIsVisible] = useState(true);
   const searchInput = useRef<HTMLInputElement>(null);
+  const isComposing = useRef(false);
 
   useEffect(() => {
     setIsVisible(true);
@@ -97,8 +102,9 @@ export const HeroSection: FC<HeroSectionProps> = ({
               className="mt-4 flex w-full min-w-0 items-center gap-2 rounded-2xl border border-blue-200 bg-white p-1.5 pl-4 shadow-lg shadow-blue-900/5 transition-colors focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-500/30 sm:mt-6 sm:pl-5"
               onSubmit={(event) => {
                 event.preventDefault();
-                onSearchChange(searchTerm);
-                searchInput.current?.focus();
+                if (isComposing.current || !searchTerm.trim()) return;
+                searchInput.current?.blur();
+                onSearchSubmit();
               }}
             >
               <input
@@ -112,6 +118,17 @@ export const HeroSection: FC<HeroSectionProps> = ({
                 placeholder="搜索 MCP 服务"
                 value={searchTerm}
                 onChange={(event) => onSearchChange(event.target.value)}
+                onCompositionStart={() => { isComposing.current = true; }}
+                onCompositionEnd={() => { isComposing.current = false; }}
+                onKeyDown={(event) => {
+                  // 部分浏览器在输入法确认选词时会先结束组合输入。
+                  if (
+                    event.key === "Enter" &&
+                    (isComposing.current || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229)
+                  ) {
+                    event.preventDefault();
+                  }
+                }}
               />
               <button
                 type="submit"
@@ -121,6 +138,15 @@ export const HeroSection: FC<HeroSectionProps> = ({
                 <MagnifyingGlassIcon aria-hidden="true" width={22} height={22} />
               </button>
             </form>
+            <p
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
+              className="mt-2 text-sm font-medium text-blue-800 empty:mt-0"
+            >
+              {searchTerm.trim() &&
+                (matchCount > 0 ? `找到 ${matchCount} 个服务` : "未找到匹配的服务器")}
+            </p>
               
             <div className="mt-3 flex min-w-0 flex-col gap-2 text-sm sm:flex-row sm:flex-wrap sm:items-center">
               <span className="font-medium text-gray-600">热门搜索</span>
@@ -143,7 +169,7 @@ export const HeroSection: FC<HeroSectionProps> = ({
                 <Sparkles aria-hidden="true" className="h-4 w-4 shrink-0 text-blue-600" />
                 <span className="min-w-0 [overflow-wrap:anywhere]">🇨🇳 精选优质 MCP 服务平台</span>
               </div>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-600 [overflow-wrap:anywhere] sm:text-base sm:leading-7">
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-600 [overflow-wrap:anywhere] [text-wrap:balance] sm:text-base sm:leading-7">
                 {description}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">

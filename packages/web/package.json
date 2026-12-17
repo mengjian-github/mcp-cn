@@ -16,7 +16,7 @@
     "format": "prettier --write \"src/**/*.{ts,tsx,css,less,json,md}\"",
     "clean": "rimraf .next out dist",
     "typecheck": "tsc --noEmit",
-    "test": "echo \"No tests specified\" && exit 0"
+    "test": "node --test cloudflare-workers/api-cache.test.mjs"
   },
   "dependencies": {
     "@docsearch/react": "^3.9.0",

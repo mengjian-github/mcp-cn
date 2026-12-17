@@ -167,6 +167,7 @@ export const HeroSection: FC<HeroSectionProps> = ({
             >
               <div className="relative">
                 <input
+                  id="service-search"
                   type="search"
                   name="search"
                   autoComplete="off"

@@ -7,6 +7,7 @@ import { useEffect, useLayoutEffect, useState } from "react";
 import { ContentArea } from "./components/content-area";
 import { HeroSection } from "./components/hero-section";
 import { OneClickInstallBanner } from "./components/one-click-install-banner";
+import { ServiceAccessGuide } from "./components/service-access-guide";
 
 export default function HomePage() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -240,6 +241,7 @@ export default function HomePage() {
                 onClearFilters={handleClearFilters}
               />
             </Flex>
+            <ServiceAccessGuide />
           </div>
         </section>
       </div>

@@ -1,5 +1,39 @@
 // @ts-check
 import createMDX from "@next/mdx";
+import { existsSync } from "node:fs";
+
+const productionMeasurement = process.env.NEXT_PUBLIC_BUILD_ENV === "production";
+const hasEventsKit = productionMeasurement &&
+  existsSync(new URL("./src/lib/shipsite-events.ts", import.meta.url)) &&
+  existsSync(new URL("./src/components/SiteEvents.tsx", import.meta.url));
+
+const analyticsScripts = productionMeasurement ? [
+  "https://www.googletagmanager.com",
+  "https://www.clarity.ms",
+  "https://scripts.clarity.ms",
+  "https://static.cloudflareinsights.com",
+  "https://plausible.shipsolo.io",
+] : [];
+const analyticsReports = productionMeasurement ? [
+  "https://www.googletagmanager.com",
+  "https://www.google-analytics.com",
+  "https://*.google-analytics.com",
+  "https://analytics.google.com",
+  "https://*.analytics.google.com",
+  "https://*.clarity.ms",
+  "https://c.bing.com",
+  "https://cloudflareinsights.com",
+  "https://*.cloudflareinsights.com",
+  "https://plausible.shipsolo.io",
+] : [];
+const contentSecurityPolicy = [
+  ["script-src", "'self'", "'unsafe-inline'", "https://cdn.jsdelivr.net", ...(process.env.NODE_ENV === "development" ? ["'unsafe-eval'"] : []), ...analyticsScripts].join(" "),
+  ["connect-src", "'self'", "https://cdn.jsdelivr.net", ...(process.env.NODE_ENV === "development" ? ["ws:", "wss:"] : []), ...analyticsReports].join(" "),
+  "worker-src 'self' blob: data:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
 
 const withMDX = createMDX({
   extension: /\.mdx?$/,
@@ -59,6 +93,10 @@ const nextConfig = {
       {
         source: '/(.*)',
         headers: [
+          {
+            key: 'Content-Security-Policy',
+            value: contentSecurityPolicy,
+          },
           {
             key: 'X-Frame-Options',
             value: 'DENY',
@@ -144,6 +182,7 @@ const nextConfig = {
   // 环境变量
   env: {
     SITE_URL: process.env.SITE_URL || 'https://mcp-cn.com',
+    NEXT_PUBLIC_SHIPSITE_EVENTS_KIT: hasEventsKit ? '1' : '0',
   },
 
   // async rewrites() {

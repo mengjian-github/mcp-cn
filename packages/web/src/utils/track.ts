@@ -1,11 +1,9 @@
 "use client";
 
-export const trackEvent = (event: string, params?: Record<string, unknown>) => {
-  if (typeof window === "undefined") return;
+import { track } from "@/lib/site-events";
 
-  try {
-    window.Tea?.event(event, params);
-  } catch (error) {
-    console.error("trackEvent error", error);
-  }
+// Keep the existing call sites on the same production-only reporting path.
+export const trackEvent = (event: string, params?: Record<string, unknown>) => {
+  if (process.env.NEXT_PUBLIC_BUILD_ENV !== "production") return;
+  track(event, params);
 };

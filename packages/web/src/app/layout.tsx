@@ -12,6 +12,13 @@ import { Toaster } from "@/components/toaster";
 import { Theme } from "@radix-ui/themes";
 import { Providers } from "../components/providers";
 import VersionChecker from "@/components/VersionChecker";
+import { SiteAnalytics } from "@/components/site-analytics";
+
+// Shipsite may supply its measurement kit at build time. Without it the
+// site-owned component handles page views and export delegation itself.
+const SiteEvents = process.env.NEXT_PUBLIC_SHIPSITE_EVENTS_KIT === "1"
+  ? (require("@/components/SiteEvents").SiteEvents as React.ComponentType)
+  : null;
 
 const inter = Inter({
   subsets: ["latin"],
@@ -225,6 +232,8 @@ export default function RootLayout({
       </head>
       <body className={inter.className}>
         <Providers>
+          <SiteAnalytics />
+          {process.env.NEXT_PUBLIC_BUILD_ENV === "production" && SiteEvents && <SiteEvents />}
           <Theme appearance="light" accentColor="blue">
             <div className="min-h-screen flex flex-col">
               <Header />

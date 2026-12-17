@@ -18,6 +18,7 @@ import { getPackageName, generateCursorDeeplink, generateMCPConfig, formatServer
 import toast from "react-hot-toast";
 import { ClientType, PlatformType } from "../interfaces";
 import { trackInstallation } from "../tracks";
+import { beginTask, finishPendingJob, track } from "@/lib/site-events";
 
 const CLI_PACKAGE_NAME = "@mcp_hub_org/cli@latest";
 
@@ -287,18 +288,38 @@ export const InstallationGuide: FC<InstallationGuideProps> = ({ server }) => {
   }, [activeOS, server.qualified_name, envArgsStr]);
 
   // 复制命令到剪贴板
-  const copyToClipboard = (text: string, successMessage: string) => {
-    void navigator.clipboard.writeText(text);
+  const copyToClipboard = async (format: "npm" | "json", successMessage: string) => {
+    // A configuration explicitly obtained via the form is already a result.
+    // Copying that result is an export, not a second configuration task.
+    const finish = hasClickConnect ? undefined : beginTask(format);
+    let text: string;
+    try {
+      text = format === "npm" ? getInstallCommand() : JSON.stringify(getJsonConfig(), null, 2);
+    } catch {
+      finish?.("config_failed");
+      toast.error("配置生成失败，请检查配置");
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      finish?.("clipboard_failed");
+      toast.error("复制失败，请检查剪贴板权限");
+      return;
+    }
+    finish?.();
+    finishPendingJob("download");
+    track("export", { format, client: activePlatform });
     toast.success(successMessage);
   };
 
   // 处理一键安装到Cursor
   const handleOneClickInstall = async () => {
-    debugger;
+    const finish = beginTask("cursor");
     try {
       // 验证必要参数
       if (!server?.qualified_name) {
-        console.error("Server qualified_name is missing:", server);
+        finish("missing_server");
         toast.error("服务器信息未完全加载，请稍后再试");
         return;
       }
@@ -309,7 +330,7 @@ export const InstallationGuide: FC<InstallationGuideProps> = ({ server }) => {
         try {
           envConfig = JSON.parse(envArgsStr) as Record<string, string>;
         } catch (error) {
-          console.error("Invalid env config JSON:", error);
+          finish("invalid_config");
           toast.error("环境变量配置格式错误");
           return;
         }
@@ -317,43 +338,41 @@ export const InstallationGuide: FC<InstallationGuideProps> = ({ server }) => {
 
       // 生成MCP配置
       const mcpConfig = generateMCPConfig(server.qualified_name, envConfig, activeOS);
-      console.log("Generated MCP config:", mcpConfig);
+
 
       // 格式化服务器名称
       const serverName = formatServerNameForDeeplink(server.qualified_name, server.display_name);
-      console.log("Formatted server name:", serverName);
+
 
       // 验证生成的参数
       if (!serverName || !serverName.trim()) {
-        console.error("Server name is empty after formatting");
+        finish("invalid_config");
         toast.error("服务器名称格式化失败，请稍后再试");
         return;
       }
 
       if (!mcpConfig || Object.keys(mcpConfig).length === 0) {
-        console.error("MCP config is empty");
+        finish("config_failed");
         toast.error("MCP配置生成失败，请稍后再试");
         return;
       }
 
       // 生成深链接
       const deeplink = generateCursorDeeplink(serverName, mcpConfig);
-      console.log("Generated deeplink:", deeplink);
+
 
       // 打开深链接
       const success = await openCursorDeeplink(deeplink);
 
       if (success) {
+        finish();
         toast.success("正在打开Cursor进行安装...");
-        trackInstallation({
-          client: "cursor",
-          click_name: "one_click_install",
-        });
       } else {
+        finish("handoff_failed");
         toast.error("无法打开Cursor，请检查是否已安装Cursor");
       }
-    } catch (error) {
-      console.error("One-click install failed:", error);
+    } catch {
+      finish("config_failed");
       toast.error("一键安装失败，请使用手动安装方式");
     }
   };
@@ -379,6 +398,7 @@ export const InstallationGuide: FC<InstallationGuideProps> = ({ server }) => {
   const showConnectForm = isStdio && envsKeys.length > 0 && !hasClickConnect;
 
   const handleConnect = () => {
+    const finish = beginTask("config");
     try {
       // 验证所有表单字段都有值
       const isValid = envsKeys.every((key) => formValues[key]);
@@ -392,12 +412,9 @@ export const InstallationGuide: FC<InstallationGuideProps> = ({ server }) => {
       // 验证 JSON 格式
       JSON.parse(envArgs);
 
-      trackInstallation({
-        click_name: "connect",
-      });
-
       setEnvArgsStr(envArgs);
       setHasClickConnect(true);
+      finish();
 
       // 更新本地存储
       const updatedCache = {
@@ -407,12 +424,13 @@ export const InstallationGuide: FC<InstallationGuideProps> = ({ server }) => {
 
       localStorage.setItem("server_envs", JSON.stringify(updatedCache));
     } catch (error) {
+      finish("invalid_config");
       console.error("handleConnect error:", error);
     }
   };
 
   return (
-    <div className="mb-8">
+    <div className="mb-8" data-clarity-mask="true">
       <h2 className="flex items-center text-lg font-medium mb-4">
         <svg
           className="w-5 h-5 mr-2 text-blue-500"
@@ -474,6 +492,7 @@ export const InstallationGuide: FC<InstallationGuideProps> = ({ server }) => {
           items={platformTabs}
           value={activePlatform}
           onChange={(value) => {
+            if (value !== activePlatform) finishPendingJob("adjust");
             setActivePlatform(value as ClientType);
             // 切换客户端时清空自定义路径
             setCustomPath("");
@@ -497,7 +516,7 @@ export const InstallationGuide: FC<InstallationGuideProps> = ({ server }) => {
                 exit={{ opacity: 0 }}
               >
                 <h3 className="text-base font-medium mb-5">配置环境变量</h3>
-                <Form.Root className="space-y-4">
+                <Form.Root className="space-y-4" onSubmit={(event) => { event.preventDefault(); handleConnect(); }}>
                   {envsKeys.map((key) => (
                     <div key={key} className="space-y-2">
                       <Form.Field name={key}>
@@ -533,9 +552,7 @@ export const InstallationGuide: FC<InstallationGuideProps> = ({ server }) => {
 
                   <motion.button
                     className="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50"
-                    onClick={() => {
-                      handleConnect();
-                    }}
+                    type="submit"
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
                   >
@@ -624,6 +641,7 @@ export const InstallationGuide: FC<InstallationGuideProps> = ({ server }) => {
                           : "text-gray-600"
                       }`}
                       onClick={() => {
+                        if (activeFormat !== "npm") finishPendingJob("adjust");
                         setActiveFormat("npm");
                         trackInstallation({
                           relation: "npm",
@@ -652,6 +670,7 @@ export const InstallationGuide: FC<InstallationGuideProps> = ({ server }) => {
                           : "text-gray-600"
                       }`}
                       onClick={() => {
+                        if (activeFormat !== "json") finishPendingJob("adjust");
                         setActiveFormat("json");
                         trackInstallation({
                           relation: "json",
@@ -680,15 +699,7 @@ export const InstallationGuide: FC<InstallationGuideProps> = ({ server }) => {
                       <motion.button
                         className="inline-flex items-center px-2 py-1 text-xs text-gray-700 hover:text-blue-500"
                         onClick={() => {
-                          trackInstallation({
-                            relation: "npm",
-                            click_name: "copy",
-                            client: activePlatform,
-                          });
-                          copyToClipboard(
-                            getInstallCommand(),
-                            "命令已复制到剪贴板"
-                          );
+                          void copyToClipboard("npm", "命令已复制到剪贴板");
                         }}
                         whileTap={{ scale: 0.95 }}
                       >
@@ -729,6 +740,7 @@ export const InstallationGuide: FC<InstallationGuideProps> = ({ server }) => {
                         items={osTabs}
                         value={activeOS}
                         onChange={(value) => {
+                          if (value !== activeOS) finishPendingJob("adjust");
                           setActiveOS(value as PlatformType);
                           trackInstallation({
                             platform: value as PlatformType,
@@ -753,16 +765,7 @@ export const InstallationGuide: FC<InstallationGuideProps> = ({ server }) => {
                         <motion.button
                           className="inline-flex items-center px-2 py-1 text-xs text-gray-700 hover:text-blue-500"
                           onClick={() => {
-                            trackInstallation({
-                              platform: activeOS,
-                              client: activePlatform,
-                              relation: "json",
-                              click_name: "copy",
-                            });
-                            copyToClipboard(
-                              JSON.stringify(getJsonConfig(), null, 2),
-                              "JSON配置已复制到剪贴板"
-                            );
+                            void copyToClipboard("json", "JSON配置已复制到剪贴板");
                           }}
                           whileTap={{ scale: 0.95 }}
                         >

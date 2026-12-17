@@ -2,6 +2,7 @@
 
 import { ServerInfo } from "@/schema";
 import { trackPageClick } from "@/tracks";
+import { beginTask } from "@/lib/site-events";
 import { getPackageName, generateCursorDeeplink, generateMCPConfig, formatServerNameForDeeplink, openCursorDeeplink, isCursorDeeplinkSupported } from "@/utils";
 import * as Avatar from "@radix-ui/react-avatar";
 import classNames from "classnames";
@@ -113,8 +114,14 @@ export const ServerCard: FC<ServerCardProps> = ({
   const handleQuickInstall = async (event: React.MouseEvent) => {
     event.preventDefault();
     event.stopPropagation();
-    
+    const finish = beginTask("cursor");
+
     try {
+      if (!server.qualified_name) {
+        finish("missing_server");
+        toast.error("服务器信息未完全加载，请稍后再试");
+        return;
+      }
       // 生成MCP配置（不包含环境变量，因为卡片上无法配置）
       const mcpConfig = generateMCPConfig(server.qualified_name, {}, 'mac');
       
@@ -128,15 +135,14 @@ export const ServerCard: FC<ServerCardProps> = ({
       const success = await openCursorDeeplink(deeplink);
       
       if (success) {
+        finish();
         toast.success(`正在在Cursor中安装 ${server.display_name}...`);
-        trackPageClick("server_card_quick_install", {
-          server_id: server.server_id,
-          server_name: server.display_name,
-        });
       } else {
+        finish("handoff_failed");
         toast.error("无法打开Cursor，请检查是否已安装Cursor");
       }
     } catch (error) {
+      finish("config_failed");
       console.error("Quick install failed:", error);
       toast.error("一键安装失败，请进入详情页手动安装");
     }

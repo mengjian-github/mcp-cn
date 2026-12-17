@@ -9,6 +9,17 @@ const withMDX = createMDX({
   },
 });
 
+// The shared Worker verifies the sealed version and immutable Vercel deployment
+// together. Production and builds without a trusted identity expose no marker.
+const isPreview = process.env.VERCEL_ENV === 'preview';
+const candidateVersion = process.env.SHIPSITE_VERSION_ID;
+const deploymentHost = process.env.VERCEL_URL;
+const candidateIdentity = isPreview && candidateVersion && deploymentHost &&
+  /^[A-Za-z0-9_-]{1,128}$/.test(candidateVersion) &&
+  /^mcp-cn-(?!git-)[a-z0-9]+-[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.vercel\.app$/.test(deploymentHost)
+  ? `${candidateVersion}@${deploymentHost}`
+  : null;
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
@@ -37,6 +48,10 @@ const nextConfig = {
   // 安全头和缓存策略
   async headers() {
     return [
+      ...(candidateIdentity ? [{
+        source: '/playground',
+        headers: [{ key: 'X-Shipsite-Candidate', value: candidateIdentity }],
+      }] : []),
       // HTML 文件短缓存策略 - 防止缓存旧版本的资源引用
       {
         source: '/',
@@ -143,7 +158,8 @@ const nextConfig = {
 
   // 环境变量
   env: {
-    SITE_URL: process.env.SITE_URL || 'https://mcp-cn.com',
+    // Preview browser requests must remain relative to the shared entrypoint.
+    SITE_URL: isPreview ? '' : (process.env.SITE_URL || 'https://mcp-cn.com'),
   },
 
   // async rewrites() {

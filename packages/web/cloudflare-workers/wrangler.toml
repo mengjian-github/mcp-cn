@@ -1,23 +1,28 @@
-name = "mcp-cn-api-cache"
+name = "mcp-cn"
 main = "api-cache.js"
 compatibility_date = "2024-03-01"
 
-# 路由配置 - 替换你的域名
+# Production remains an API-only route. A path is a Worker route, not a custom domain.
 routes = [
-  { pattern = "mcp-cn.com/api/*", custom_domain = true }
+  { pattern = "mcp-cn.com/api/*", zone_name = "mcp-cn.com" }
 ]
 
-# 环境变量
 [vars]
+ENVIRONMENT = "production"
 VERCEL_DOMAIN = "mcp-cn.vercel.app"
 CACHE_VERSION = "v1"
 
-# 生产环境配置
 [env.production]
-name = "mcp-cn-api-cache-prod"
-vars = { ENVIRONMENT = "production" }
+name = "mcp-cn"
+routes = [
+  { pattern = "mcp-cn.com/api/*", zone_name = "mcp-cn.com" }
+]
+vars = { ENVIRONMENT = "production", VERCEL_DOMAIN = "mcp-cn.vercel.app", CACHE_VERSION = "v1" }
 
-# 开发环境配置
+# Reuse the existing development entrypoint without attaching production routes.
+# Shipsite supplies PREVIEW_ORIGIN and SHIPSITE_VERSION_ID per candidate.
+# Neither value has a repository default or a production fallback.
 [env.development]
 name = "mcp-cn-api-cache-dev"
-vars = { ENVIRONMENT = "development" }
+routes = []
+vars = { ENVIRONMENT = "preview" }

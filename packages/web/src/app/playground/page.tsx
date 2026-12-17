@@ -11,7 +11,29 @@ import { motion } from "motion/react";
 import Head from "next/head";
 import Link from "next/link";
 import { FC } from "react";
-import styles from "./style.module.less";
+const styles = {
+  localGuide: "mx-auto mt-16 w-full min-w-0 max-w-[960px] text-left max-sm:mt-12",
+  steps: "m-0 grid list-none gap-6 p-0 max-sm:gap-4",
+  step: "min-w-0 scroll-mt-24 rounded-xl border border-slate-200 bg-white/90 p-8 shadow-[0_8px_24px_rgba(15,23,42,0.05)] max-sm:px-4 max-sm:py-5",
+  stepTitle:
+    "m-0 mb-4 flex items-start gap-3 break-words text-xl font-bold leading-normal text-slate-800 [overflow-wrap:anywhere] max-sm:gap-2.5 max-sm:text-lg",
+  stepNumber:
+    "mt-px inline-flex h-8 w-8 flex-[0_0_32px] items-center justify-center rounded-full bg-blue-100 text-sm text-blue-700 max-sm:h-7 max-sm:w-7 max-sm:flex-[0_0_28px]",
+  paragraph:
+    "m-0 mb-4 break-words text-base leading-[1.85] text-slate-600 [overflow-wrap:anywhere]",
+  detailList:
+    "m-0 mb-4 pl-[1.4rem] leading-[1.85] text-slate-600 [&_li]:mb-2 [&_li]:pl-1 [&_li]:[overflow-wrap:anywhere]",
+  subheading: "mx-0 mb-2 mt-6 text-base font-bold leading-relaxed text-slate-700",
+  inlineCode:
+    "break-words rounded bg-blue-50 px-1.5 py-0.5 font-mono text-[0.9em] text-blue-800 [overflow-wrap:anywhere]",
+  codeBlock:
+    "m-0 mb-4 max-w-full overflow-x-auto whitespace-pre rounded-lg border border-slate-800 bg-slate-900 p-4 font-mono text-sm leading-[1.75] text-slate-200 [overflow-wrap:normal] [tab-size:2] [-webkit-overflow-scrolling:touch] max-sm:p-3.5 max-sm:text-xs",
+  sampleText:
+    "m-0 mb-4 break-words rounded-lg border border-dashed border-blue-300 bg-blue-50 px-4 py-3 font-mono leading-[1.75] text-blue-900 [overflow-wrap:anywhere]",
+  note: "m-0 mb-4 break-words rounded-r-lg border-l-[3px] border-l-blue-400 bg-slate-50 px-4 py-3 text-sm leading-[1.8] text-slate-600 [overflow-wrap:anywhere]",
+  homeLink:
+    "m-0 mb-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-blue-600 px-5 py-2.5 text-center font-semibold leading-normal text-white no-underline transition-colors duration-300 hover:bg-blue-700 hover:text-white focus-visible:bg-blue-700 focus-visible:text-white max-sm:w-full",
+};
 
 const PlaygroundPage: FC = () => {
   // 定义动画变体

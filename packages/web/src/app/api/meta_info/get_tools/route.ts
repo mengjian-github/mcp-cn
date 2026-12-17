@@ -1,4 +1,5 @@
-import { supabase } from '@/lib/supabase';
+import { isPreview } from '@/lib/preview/mode';
+import { previewEntryResponse } from '@/lib/preview/http';
 import { GetMcpToolResponse } from "@/types/server";
 import { NextRequest, NextResponse } from "next/server";
 /**
@@ -6,7 +7,10 @@ import { NextRequest, NextResponse } from "next/server";
  * 复制自McpServerService的getMcpServerDetails函数
  */
 export async function GET(request: NextRequest) {
+  if (isPreview) return previewEntryResponse(request.nextUrl.searchParams, 'tools');
+
   try {
+    const { supabase } = await import('@/lib/supabase');
     const searchParams = request.nextUrl.searchParams;
     const serverId = searchParams.get("serverId") || "";
     console.info("getMcpServerDetails params:", { serverId });

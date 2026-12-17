@@ -1,4 +1,10 @@
 import { createClient } from '@supabase/supabase-js';
+import { isPreview } from './preview/mode';
+
+// 防止新增调用方绕过 API 的预览分支。预览不允许构造任何生产客户端。
+if (isPreview) {
+  throw new Error('只读预览禁止初始化 Supabase');
+}
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;

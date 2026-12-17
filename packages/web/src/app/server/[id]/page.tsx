@@ -1,6 +1,7 @@
 "use client";
 
 import { ServerInfo, ServerTool } from "@/schema";
+import { isPreview } from "@/lib/preview/mode";
 import { Text } from "@radix-ui/themes";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, usePathname, useRouter } from "next/navigation";
@@ -31,6 +32,12 @@ const ServerDetailPage: FC = () => {
    * 获取服务器详情
    */
   const fetchServerDetail = async (): Promise<ServerInfo> => {
+    if (isPreview) {
+      const { previewEntry } = await import("@/lib/preview/directory");
+      const entry = previewEntry(serverId);
+      if (!entry) throw new Error("未找到本地示例服务");
+      return entry.server;
+    }
     const response = await fetch(
       `/api/servers/get_details?serverId=${serverId}`,
     );
@@ -55,7 +62,7 @@ const ServerDetailPage: FC = () => {
     queryKey: ["serverDetail", serverId],
     queryFn: fetchServerDetail,
     staleTime: 5 * 60 * 1000, // 数据5分钟内不会被标记为过期
-    retry: 2, // 失败重试次数
+    retry: isPreview ? false : 2, // 本地示例不存在时不重试
   });
 
   // 处理服务器数据的成功和错误状态
@@ -107,6 +114,12 @@ const ServerDetailPage: FC = () => {
    * 获取工具数据
    */
   const fetchTools = async (): Promise<ServerTool[]> => {
+    if (isPreview) {
+      const { previewEntry } = await import("@/lib/preview/directory");
+      const entry = previewEntry(serverId);
+      if (!entry) throw new Error("未找到本地示例工具");
+      return entry.tools;
+    }
     const response = await fetch(
       `/api/meta_info/get_tools?serverId=${serverId}`,
     );
@@ -133,7 +146,7 @@ const ServerDetailPage: FC = () => {
     queryKey: ["toolsData", serverId],
     queryFn: fetchTools,
     staleTime: 5 * 60 * 1000, // 数据5分钟内不会被标记为过期
-    retry: 2, // 失败重试次数
+    retry: isPreview ? false : 2, // 本地示例不存在时不重试
   });
 
   // 处理工具数据的成功和错误状态
@@ -172,7 +185,7 @@ const ServerDetailPage: FC = () => {
     );
   }
 
-  if (!server) {
+  if (!server || (isPreview && (serverQuery.isError || String(server.server_id) !== serverId))) {
     return (
       <div className="min-h-screen bg-slate-50 p-6">
         <div className="flex flex-col items-center justify-center h-64 space-y-4">

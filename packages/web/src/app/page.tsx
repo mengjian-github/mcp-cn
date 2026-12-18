@@ -2,14 +2,15 @@
 
 import { useServerStore } from "@/store/server";
 import { getPackageName } from "@/utils";
-import { Flex } from "@radix-ui/themes";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { Flex, Heading } from "@radix-ui/themes";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ContentArea } from "./components/content-area";
 import { HeroSection } from "./components/hero-section";
 import { OneClickInstallBanner } from "./components/one-click-install-banner";
 
 export default function HomePage() {
   const [searchTerm, setSearchTerm] = useState("");
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const [theme] = useState<"dark" | "light">("light");
   const { servers, loading, error, fetchServers } = useServerStore();
 
@@ -48,6 +49,14 @@ export default function HomePage() {
     setSearchTerm("");
   };
 
+  const handleReturnToSearch = () => {
+    const input = searchInputRef.current;
+    if (!input) return;
+    input.focus({ preventScroll: true });
+    input.select();
+    input.scrollIntoView({ behavior: "instant", block: "center" });
+  };
+
   const filteredServers = servers.filter(
     (server) =>
       searchTerm === "" ||
@@ -82,17 +91,6 @@ export default function HomePage() {
       label: "国内服务",
     },
   ];
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-16 w-16 border-4 border-blue-500 border-t-transparent mx-auto"></div>
-          <p className="mt-6 text-gray-600 text-lg">正在加载 MCP 生态...</p>
-        </div>
-      </div>
-    );
-  }
 
   if (error) {
     return (
@@ -225,6 +223,7 @@ export default function HomePage() {
           description="不追求大而全，只推荐最优质的 MCP 服务。每一个工具都经过精心筛选，让 AI 应用真正强大。"
           stats={stats}
           searchTerm={searchTerm}
+          searchInputRef={searchInputRef}
           onSearchChange={setSearchTerm}
         />
 
@@ -240,6 +239,66 @@ export default function HomePage() {
                 onClearFilters={handleClearFilters}
               />
             </Flex>
+
+            <div className="mx-auto mt-8 max-w-3xl divide-y divide-gray-200/70 rounded-2xl border border-gray-200/60 bg-white/90 px-5 shadow-sm sm:px-8 text-gray-600 leading-relaxed [overflow-wrap:anywhere]">
+              <section className="py-6 space-y-3">
+                <Heading as="h2" size="4" className="text-gray-800">
+                  同名服务先看谁发布
+                </Heading>
+                <p>
+                  搜索结果里有多个同名服务时，先看卡片名称下方的包名。以 @ 开头的部分是 npm 作用域，可以帮你区分不同来源。
+                </p>
+                <p>
+                  点开服务卡片，通过「安装指南」里的包名链接进入 npm，查看发布者和项目仓库，再与项目方提供的安装说明对照。名称相似、图标相同，都不代表服务由官方发布。
+                </p>
+              </section>
+
+              <section className="py-6 space-y-3">
+                <Heading as="h2" size="4" className="text-gray-800">
+                  实例：从项目说明核对安装包名
+                </Heading>
+                <p>
+                  以目录中的 <strong className="text-gray-800">Context7</strong> 为例，发布方是 Upstash，npm 作用域是 <code className="text-blue-700">@upstash</code>。
+                  打开
+                  <a
+                    href="https://github.com/upstash/context7#readme"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-blue-700 underline underline-offset-4 hover:text-blue-900"
+                  >
+                    Upstash 的 Context7 官方安装说明
+                  </a>
+                  ，在本地安装示例的 npx 参数中找到完整包名：
+                </p>
+                <a
+                  href="https://www.npmjs.com/package/@upstash/context7-mcp"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block max-w-full rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-3 font-mono text-sm text-blue-800 underline underline-offset-4 hover:bg-blue-100 whitespace-normal [overflow-wrap:anywhere]"
+                >
+                  @upstash/context7-mcp
+                </a>
+                <p>
+                  如果示例末尾带有 <code>@latest</code>，那是版本标签，不是包名的一部分。对照首页搜索结果时，不要漏掉 <code>@upstash/</code>。如果卡片上的包名显示不全，进入详情页，确认「安装指南」中的包名链接指向上面这个 npm 包，项目仓库为 <code>upstash/context7</code>。
+                </p>
+              </section>
+
+              <section className="py-6 space-y-3">
+                <Heading as="h2" size="4" className="text-gray-800">
+                  回到目录查找已核对的服务
+                </Heading>
+                <p>
+                  在搜索框中输入 <strong className="text-gray-800">Context7</strong>，找到对应的服务卡片。确认发布方和完整包名一致后，再按详情页的安装指南配置。
+                </p>
+                <button
+                  type="button"
+                  onClick={handleReturnToSearch}
+                  className="inline-flex min-h-11 max-w-full items-center justify-center rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-5 py-3 text-sm font-medium text-white shadow-sm transition-colors hover:from-blue-700 hover:to-indigo-700 focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+                >
+                  返回目录搜索
+                </button>
+              </section>
+            </div>
           </div>
         </section>
       </div>

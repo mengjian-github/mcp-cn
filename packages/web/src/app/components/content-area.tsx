@@ -78,15 +78,15 @@ export const ContentArea: FC<ContentAreaProps> = ({
 }) => {
   if (loading) {
     return (
-      <div className="p-8 text-center w-full">
-        <div>loading</div>
+      <div className="p-8 text-center w-full" role="status">
         <motion.div
           className="mx-auto p-8 bg-white/80 backdrop-blur-sm border border-gray-200/60 rounded-xl shadow-sm"
           initial={{ y: 20 }}
           animate={{ y: 0 }}
           transition={{ duration: 0.5, type: "spring" }}
         >
-          <Text className="text-gray-600">加载中...</Text>
+          <div aria-hidden="true" className="animate-spin rounded-full h-16 w-16 border-4 border-blue-500 border-t-transparent mx-auto mb-6" />
+          <Text className="text-gray-600">正在加载 MCP 生态...</Text>
         </motion.div>
       </div>
     );

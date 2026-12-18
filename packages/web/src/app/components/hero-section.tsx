@@ -18,6 +18,7 @@ interface HeroSectionProps {
   description: string;
   stats: StatItem[];
   searchTerm: string;
+  searchInputRef?: React.Ref<HTMLInputElement>;
   onSearchChange: (value: string) => void;
 }
 
@@ -26,6 +27,7 @@ export const HeroSection: FC<HeroSectionProps> = ({
   description,
   stats,
   searchTerm,
+  searchInputRef,
   onSearchChange,
 }) => {
   const [isVisible, setIsVisible] = useState(true);
@@ -43,7 +45,7 @@ export const HeroSection: FC<HeroSectionProps> = ({
   ];
 
   return (
-    <header className="relative overflow-hidden flex items-center min-h-[85vh] pt-8 pb-16" role="banner">
+    <header className="relative overflow-hidden flex items-center min-h-[85vh] pt-4 sm:pt-8 pb-16" role="banner">
       {/* 增强背景效果 */}
       <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
         {/* 动态渐变背景 */}
@@ -81,12 +83,12 @@ export const HeroSection: FC<HeroSectionProps> = ({
         <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxwYXRoIGZpbGw9IiNGMEY0RjgiIGQ9Ik0wIDBoNjB2NjBIMHoiLz48cGF0aCBkPSJNNjAgMzBjMCAxNi41NjktMTMuNDMxIDMwLTMwIDMwQzEzLjQzMSA2MCAwIDQ2LjU2OSAwIDMwIDAgMTMuNDMxIDEzLjQzMSAwIDMwIDBjMTYuNTY5IDAgMzAgMTMuNDMxIDMwIDMweiIgc3Ryb2tlPSIjRTZFQkYxIiBzdHJva2Utd2lkdGg9Ii41Ii8+PC9nPjwvc3ZnPg==')] opacity-[0.02]" />
       </div>
 
-      <div className="max-w-7xl mx-auto px-6 py-16 relative z-[1] w-full">
+      <div className="max-w-7xl mx-auto px-6 pt-2 pb-8 sm:py-16 relative z-[1] w-full min-w-0">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           {/* Left content */}
           <motion.div
-            className="lg:col-span-7 text-left"
-            initial={{ opacity: 0, y: 40 }}
+            className="lg:col-span-7 min-w-0 text-left"
+            initial={false}
             animate={{
               opacity: isVisible ? 1 : 0,
               y: isVisible ? 0 : 40,
@@ -95,7 +97,7 @@ export const HeroSection: FC<HeroSectionProps> = ({
           >
             {/* 标签徽章 */}
             <motion.div
-              className="inline-flex items-center px-4 py-2 mb-8 rounded-full bg-gradient-to-r from-blue-100 to-indigo-100 border border-blue-200/50 backdrop-blur-sm"
+              className="inline-flex items-center px-4 py-2 mb-4 sm:mb-8 rounded-full bg-gradient-to-r from-blue-100 to-indigo-100 border border-blue-200/50 backdrop-blur-sm"
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: 0.3, duration: 0.5 }}
@@ -110,9 +112,8 @@ export const HeroSection: FC<HeroSectionProps> = ({
             <Heading as="h1" className="text-4xl sm:text-5xl lg:text-6xl font-bold mb-6 tracking-tight [text-wrap:balance] leading-[1.1]">
               <motion.span
                 className="inline-block relative"
-                initial={{ opacity: 0, y: 20 }}
+                initial={false}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.4, duration: 0.6 }}
               >
                 <span className="relative z-10 text-transparent bg-clip-text bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-600">
                   {title}
@@ -126,47 +127,11 @@ export const HeroSection: FC<HeroSectionProps> = ({
               </motion.span>
             </Heading>
 
-            {/* 描述文字 */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.6, duration: 0.6 }}
-            >
-              <Text className="text-lg sm:text-xl text-gray-600 mb-8 max-w-2xl leading-relaxed [text-wrap:balance]">
-                {description}
-              </Text>
-              
-              {/* 特色标签 */}
-              <div className="flex flex-wrap gap-3 mb-10">
-                {[
-                  "✨ 精选推荐",
-                  "🔧 高质量工具",
-                  "📚 中文文档",
-                  "🤝 社区驱动"
-                ].map((tag, index) => (
-                  <motion.span
-                    key={tag}
-                    className="px-3 py-1 text-sm bg-white/60 backdrop-blur-sm border border-gray-200/50 rounded-full text-gray-700 font-medium"
-                    initial={{ opacity: 0, scale: 0.8 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ delay: 0.8 + index * 0.1, duration: 0.4 }}
-                  >
-                    {tag}
-                  </motion.span>
-                ))}
-              </div>
-            </motion.div>
-
             {/* 搜索框 */}
-            <motion.div
-              className="relative max-w-xl mb-16"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 1, duration: 0.6 }}
-              role="search"
-            >
+            <div className="relative max-w-xl mt-6 mb-8" role="search">
               <div className="relative">
                 <input
+                  ref={searchInputRef}
                   type="search"
                   name="search"
                   autoComplete="off"
@@ -190,7 +155,7 @@ export const HeroSection: FC<HeroSectionProps> = ({
               </div>
               
               {/* 搜索提示 */}
-              <div className="flex items-center gap-2 mt-3 text-sm text-gray-500">
+              <div className="flex flex-wrap items-center gap-2 mt-3 text-sm text-gray-500">
                 <span>热门搜索:</span>
                 {["文件操作", "数据库", "网络请求", "AI工具"].map((keyword, index) => (
                   <button
@@ -200,6 +165,37 @@ export const HeroSection: FC<HeroSectionProps> = ({
                   >
                     {keyword}
                   </button>
+                ))}
+              </div>
+            </div>
+
+            {/* 描述文字 */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.6, duration: 0.6 }}
+            >
+              <Text className="text-lg sm:text-xl text-gray-600 mb-8 max-w-2xl leading-relaxed [text-wrap:balance]">
+                {description}
+              </Text>
+
+              {/* 特色标签 */}
+              <div className="flex flex-wrap gap-3 mt-4 mb-10">
+                {[
+                  "✨ 精选推荐",
+                  "🔧 高质量工具",
+                  "📚 中文文档",
+                  "🤝 社区驱动"
+                ].map((tag, index) => (
+                  <motion.span
+                    key={tag}
+                    className="px-3 py-1 text-sm bg-white/60 backdrop-blur-sm border border-gray-200/50 rounded-full text-gray-700 font-medium"
+                    initial={{ opacity: 0, scale: 0.8 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ delay: 0.8 + index * 0.1, duration: 0.4 }}
+                  >
+                    {tag}
+                  </motion.span>
                 ))}
               </div>
             </motion.div>

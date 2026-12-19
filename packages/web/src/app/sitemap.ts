@@ -1,4 +1,5 @@
 import { MetadataRoute } from 'next';
+import { isDirectoryPreview } from '@/lib/preview-directory';
 
 // 获取所有服务器数据的函数
 async function getAllServers() {
@@ -20,6 +21,8 @@ async function getAllServers() {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  // Candidate builds must not fetch the configured API or publish fixture URLs.
+  if (isDirectoryPreview) return [];
   const baseUrl = 'https://mcp-cn.com';
   const servers = await getAllServers();
   

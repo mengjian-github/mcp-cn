@@ -1,10 +1,12 @@
 import { supabaseAdmin } from '@/lib/supabase';
+import { denyPreviewWrite, isDirectoryPreview } from '@/lib/preview-directory';
 import { NextRequest, NextResponse } from 'next/server';
 
 /**
  * 增加服务器使用次数
  */
 export async function POST(request: NextRequest) {
+  if (isDirectoryPreview) return denyPreviewWrite('OPTIONS');
   try {
     const body = await request.json();
     const { qualifiedName } = body;

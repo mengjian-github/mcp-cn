@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { toast } from 'react-hot-toast';
+import { isPreview } from '@/lib/preview/mode';
 
 // 生成构建时间戳
 const BUILD_TIME = process.env.NODE_ENV === 'production' ? Date.now() : 0;
@@ -10,6 +11,7 @@ export default function VersionChecker() {
   const [hasUpdate, setHasUpdate] = useState(false);
 
   useEffect(() => {
+    if (isPreview) return;
     // 检查是否有新版本
     const checkForUpdates = async () => {
       try {

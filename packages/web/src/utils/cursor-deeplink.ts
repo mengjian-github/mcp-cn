@@ -1,3 +1,5 @@
+import { isPreview } from '@/lib/preview/mode';
+
 /**
  * Cursor深链接工具函数
  * 用于生成Cursor一键安装MCP服务的深链接
@@ -71,7 +73,7 @@ export function generateMCPConfig(
  */
 export function isCursorDeeplinkSupported(): boolean {
   // 检查是否在浏览器环境中，并且不是移动设备
-  if (typeof window === 'undefined') return false;
+  if (isPreview || typeof window === 'undefined') return false;
   
   const userAgent = navigator.userAgent.toLowerCase();
   const isMobile = /android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini/i.test(userAgent);
@@ -85,7 +87,7 @@ export function isCursorDeeplinkSupported(): boolean {
  * @returns Promise<boolean> - 是否成功打开
  */
 export async function openCursorDeeplink(deeplink: string): Promise<boolean> {
-  if (!isCursorDeeplinkSupported()) {
+  if (isPreview || !isCursorDeeplinkSupported()) {
     return false;
   }
 

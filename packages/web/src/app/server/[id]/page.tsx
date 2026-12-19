@@ -1,6 +1,8 @@
 "use client";
 
 import { ServerInfo, ServerTool } from "@/schema";
+import { isPreview } from "@/lib/preview/mode";
+import { previewServer, previewTools } from "@/lib/preview/fixtures";
 import { Text } from "@radix-ui/themes";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, usePathname, useRouter } from "next/navigation";
@@ -31,6 +33,11 @@ const ServerDetailPage: FC = () => {
    * 获取服务器详情
    */
   const fetchServerDetail = async (): Promise<ServerInfo> => {
+    if (isPreview) {
+      const local = previewServer(serverId);
+      if (!local) throw new Error("本地预览中没有该服务");
+      return local;
+    }
     const response = await fetch(
       `/api/servers/get_details?serverId=${serverId}`,
     );
@@ -55,7 +62,7 @@ const ServerDetailPage: FC = () => {
     queryKey: ["serverDetail", serverId],
     queryFn: fetchServerDetail,
     staleTime: 5 * 60 * 1000, // 数据5分钟内不会被标记为过期
-    retry: 2, // 失败重试次数
+    retry: isPreview ? false : 2, // 隔离预览不重试
   });
 
   // 处理服务器数据的成功和错误状态
@@ -107,6 +114,11 @@ const ServerDetailPage: FC = () => {
    * 获取工具数据
    */
   const fetchTools = async (): Promise<ServerTool[]> => {
+    if (isPreview) {
+      const local = previewTools(serverId);
+      if (!local) throw new Error("本地预览中没有该服务的工具数据");
+      return local.tools;
+    }
     const response = await fetch(
       `/api/meta_info/get_tools?serverId=${serverId}`,
     );
@@ -133,7 +145,7 @@ const ServerDetailPage: FC = () => {
     queryKey: ["toolsData", serverId],
     queryFn: fetchTools,
     staleTime: 5 * 60 * 1000, // 数据5分钟内不会被标记为过期
-    retry: 2, // 失败重试次数
+    retry: isPreview ? false : 2, // 隔离预览不重试
   });
 
   // 处理工具数据的成功和错误状态

@@ -1,4 +1,6 @@
 import { supabase } from '@/lib/supabase';
+import { isPreview } from '@/lib/preview/mode';
+import { readPreview } from '@/lib/preview/http';
 import { GetMcpServerResponse } from '@/types/server';
 import { NextRequest, NextResponse } from 'next/server';
 /**
@@ -8,6 +10,7 @@ import { NextRequest, NextResponse } from 'next/server';
 export async function GET(
   request: NextRequest,
 ) {
+  if (isPreview) return readPreview(request, 'details');
   try {
     const searchParams = request.nextUrl.searchParams;
     const serverId = searchParams.get('serverId') || '';

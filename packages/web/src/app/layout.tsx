@@ -1,4 +1,4 @@
-import { Inter } from "next/font/google";
+import { isPreview, previewIdentity } from "@/lib/preview/mode";
 import type { Metadata, Viewport } from "next";
 
 // 导入基础样式
@@ -13,11 +13,26 @@ import { Theme } from "@radix-ui/themes";
 import { Providers } from "../components/providers";
 import VersionChecker from "@/components/VersionChecker";
 
-const inter = Inter({
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-inter",
-});
+// Keep the production font loader outside the isolated compilation graph.
+// The public markers are replaced by Next at build time, not read from the UI.
+const inter = process.env.NEXT_PUBLIC_SHIPSITE_PREVIEW !== undefined ||
+  process.env.NEXT_PUBLIC_SHIPSITE_PREVIEW_REVISION !== undefined || isPreview
+  ? { variable: "", className: "" }
+  : (require("@/lib/preview/production-font") as typeof import("@/lib/preview/production-font")).inter;
+
+const previewPolicy = [
+  "default-src 'self'",
+  "base-uri 'none'",
+  "connect-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "font-src 'self' data:",
+  "frame-src 'none'",
+  "object-src 'none'",
+  "worker-src 'none'",
+  "form-action 'none'",
+].join("; ");
 
 // SEO 元数据配置
 export const metadata: Metadata = {
@@ -79,11 +94,11 @@ export const metadata: Metadata = {
     images: ["/images/twitter-image.png"],
   },
   robots: {
-    index: true,
-    follow: true,
+    index: !isPreview,
+    follow: !isPreview,
     googleBot: {
-      index: true,
-      follow: true,
+      index: !isPreview,
+      follow: !isPreview,
       "max-video-preview": -1,
       "max-image-preview": "large",
       "max-snippet": -1,
@@ -112,18 +127,35 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  if (isPreview && !previewIdentity) {
+    return (
+      <html lang="zh-CN">
+        <head><meta httpEquiv="Content-Security-Policy" content={previewPolicy} /></head>
+        <body><p role="alert">隔离预览身份无效，已停止加载。</p></body>
+      </html>
+    );
+  }
   return (
     <html lang="zh-CN" className={`light-theme ${inter.variable}`}>
       <head>
-        {/* 预连接到重要的第三方域名 */}
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        {isPreview ? (
+          <>
+            <meta httpEquiv="Content-Security-Policy" content={previewPolicy} />
+            <meta httpEquiv="x-dns-prefetch-control" content="off" />
+            <meta name="referrer" content="no-referrer" />
+          </>
+        ) : (
+          <>
+            <link rel="preconnect" href="https://fonts.googleapis.com" />
+            <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+          </>
+        )}
 
         {/* Favicon 和图标 */}
         <link rel="icon" href="/favicon.ico" sizes="32x32" />
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.svg" />
-        <link rel="manifest" href="/manifest.json" />
+        {!isPreview && <link rel="manifest" href="/manifest.json" />}
 
         {/* 其他尺寸的图标 */}
         <link rel="icon" type="image/svg+xml" href="/favicon-16x16.png.svg" sizes="16x16" />
@@ -159,7 +191,7 @@ export default function RootLayout({
             })
           }}
         />
-        <script
+        {!isPreview && <script
           dangerouslySetInnerHTML={{
             __html: `
               // 注册 Service Worker
@@ -221,10 +253,10 @@ export default function RootLayout({
               }
             `,
           }}
-        />
+        />}
       </head>
       <body className={inter.className}>
-        <Providers>
+        <Providers previewRevision={previewIdentity?.revision} fixtureId={previewIdentity?.fixtureId}>
           <Theme appearance="light" accentColor="blue">
             <div className="min-h-screen flex flex-col">
               <Header />
@@ -235,7 +267,7 @@ export default function RootLayout({
             </div>
           </Theme>
           <Toaster />
-          <VersionChecker />
+          {!isPreview && <VersionChecker />}
         </Providers>
       </body>
     </html>

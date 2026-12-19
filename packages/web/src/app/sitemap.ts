@@ -1,7 +1,10 @@
 import { MetadataRoute } from 'next';
+import { isPreview } from '@/lib/preview/mode';
+import { previewServers } from '@/lib/preview/fixtures';
 
 // 获取所有服务器数据的函数
 async function getAllServers() {
+  if (isPreview) return previewServers();
   try {
     const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:7777'}/api/servers`, {
       next: { revalidate: 3600 } // 1小时重新验证

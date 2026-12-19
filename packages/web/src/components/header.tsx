@@ -5,6 +5,7 @@ import {
   login,
 } from "@/utils/login";
 import { trackPageClick } from "@/tracks";
+import { isPreview } from "@/lib/preview/mode";
 import { cn } from "@/utils/cn";
 import * as Avatar from "@radix-ui/react-avatar";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
@@ -150,6 +151,7 @@ export const Header = () => {
   }, []);
 
   const updateLoginState = (loggedIn: boolean) => {
+    if (isPreview) return;
     try {
       if (typeof window !== "undefined") {
         localStorage.setItem(LS_KEYS.IS_LOGGED_IN, String(loggedIn));
@@ -161,7 +163,7 @@ export const Header = () => {
   };
 
   useEffect(() => {
-    if (!mounted) return;
+    if (isPreview || !mounted) return;
 
     try {
       if (typeof window !== "undefined") {
@@ -187,6 +189,7 @@ export const Header = () => {
   }, [mounted]);
 
   const handleCreateServerClick = () => {
+    if (isPreview) return;
     trackPageClick("create_server");
     if (!isLoggedIn) {
       login();

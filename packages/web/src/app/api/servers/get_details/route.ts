@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { isDirectoryPreview, previewServerDetails } from '@/lib/preview-directory';
 import { GetMcpServerResponse } from '@/types/server';
 import { NextRequest, NextResponse } from 'next/server';
 /**
@@ -12,6 +13,9 @@ export async function GET(
     const searchParams = request.nextUrl.searchParams;
     const serverId = searchParams.get('serverId') || '';
     const qualifiedName = searchParams.get('qualifiedName') || '';
+    if (isDirectoryPreview) {
+      return await previewServerDetails(serverId, qualifiedName);
+    }
     console.info('getMcpServerDetails params:', { serverId, qualifiedName });
 
     // 查询supabase

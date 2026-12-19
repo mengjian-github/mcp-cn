@@ -1,4 +1,5 @@
-import { supabase, supabaseAdmin } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase';
+import { denyPreviewWrite, isDirectoryPreview, previewServerList } from '@/lib/preview-directory';
 import {
   ListMcpServersResponse
 } from '@/types/server';
@@ -15,6 +16,10 @@ export async function GET(request: NextRequest) {
     const keywords = searchParams.get('keywords') || undefined;
     const page = searchParams.get('page') ? parseInt(searchParams.get('page')!) : 1;
     const pageSize = searchParams.get('pageSize') ? parseInt(searchParams.get('pageSize')!) : 10;
+
+    if (isDirectoryPreview) {
+      return await previewServerList(keywords, page, pageSize);
+    }
 
     // 构造 supabase 查询
     let query = supabase
@@ -76,6 +81,7 @@ export async function GET(request: NextRequest) {
  * 注册MCP服务器
  */
 export async function POST(request: Request) {
+  if (isDirectoryPreview) return denyPreviewWrite('GET, HEAD, OPTIONS');
   try {
     const body = await request.json();
     const response = NextResponse.json({

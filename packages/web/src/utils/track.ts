@@ -1,7 +1,9 @@
 "use client";
 
+import { isPreview } from "@/lib/preview/mode";
+
 export const trackEvent = (event: string, params?: Record<string, unknown>) => {
-  if (typeof window === "undefined") return;
+  if (isPreview || typeof window === "undefined") return;
 
   try {
     window.Tea?.event(event, params);

@@ -1,10 +1,13 @@
 import { supabaseAdmin } from '@/lib/supabase';
+import { isPreview } from '@/lib/preview/mode';
+import { denyPreviewWrite } from '@/lib/preview/http';
 import { NextRequest, NextResponse } from 'next/server';
 
 /**
  * 增加服务器使用次数
  */
 export async function POST(request: NextRequest) {
+  if (isPreview) return denyPreviewWrite();
   try {
     const body = await request.json();
     const { qualifiedName } = body;

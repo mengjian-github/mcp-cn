@@ -1,6 +1,7 @@
 "use client";
 
 import { ClientMonacoEditor } from "@/components/monaco-editor";
+import { isPreview } from "@/lib/preview/mode";
 import { ServerInfo } from "@/schema";
 import * as Avatar from "@radix-ui/react-avatar";
 import * as Form from "@radix-ui/react-form";
@@ -77,7 +78,7 @@ const platformTabs = [
   {
     value: "trae",
     label: "Trae CN",
-    icon: (
+    icon: isPreview ? null : (
       <img
         src={
           "https://p-vcloud.byteimg.com/tos-cn-i-em5hxbkur4/bee984f94c914243ac6f996a5559e65d~tplv-em5hxbkur4-noop.image"
@@ -90,7 +91,7 @@ const platformTabs = [
   {
     value: "trae-global",
     label: "Trae Global",
-    icon: (
+    icon: isPreview ? null : (
       <img
         src={
           "https://p-vcloud.byteimg.com/tos-cn-i-em5hxbkur4/bee984f94c914243ac6f996a5559e65d~tplv-em5hxbkur4-noop.image"
@@ -190,6 +191,7 @@ export const InstallationGuide: FC<InstallationGuideProps> = ({ server }) => {
   const cacheServerEnv = useMemo<
     Record<string, Record<string, string | undefined>>
   >(() => {
+    if (isPreview) return {};
     try {
       const storedValue = localStorage.getItem("server_envs") ?? "{}";
       return JSON.parse(storedValue) as Record<string, Record<string, string>>;
@@ -288,12 +290,14 @@ export const InstallationGuide: FC<InstallationGuideProps> = ({ server }) => {
 
   // 复制命令到剪贴板
   const copyToClipboard = (text: string, successMessage: string) => {
+    if (isPreview) return;
     void navigator.clipboard.writeText(text);
     toast.success(successMessage);
   };
 
   // 处理一键安装到Cursor
   const handleOneClickInstall = async () => {
+    if (isPreview) return;
     debugger;
     try {
       // 验证必要参数
@@ -376,9 +380,10 @@ export const InstallationGuide: FC<InstallationGuideProps> = ({ server }) => {
     }
   }, [server.connections]);
 
-  const showConnectForm = isStdio && envsKeys.length > 0 && !hasClickConnect;
+  const showConnectForm = !isPreview && isStdio && envsKeys.length > 0 && !hasClickConnect;
 
   const handleConnect = () => {
+    if (isPreview) return;
     try {
       // 验证所有表单字段都有值
       const isValid = envsKeys.every((key) => formValues[key]);
@@ -678,6 +683,7 @@ export const InstallationGuide: FC<InstallationGuideProps> = ({ server }) => {
                       </div>
 
                       <motion.button
+                        disabled={isPreview}
                         className="inline-flex items-center px-2 py-1 text-xs text-gray-700 hover:text-blue-500"
                         onClick={() => {
                           trackInstallation({
@@ -751,6 +757,7 @@ export const InstallationGuide: FC<InstallationGuideProps> = ({ server }) => {
                         </div>
 
                         <motion.button
+                          disabled={isPreview}
                           className="inline-flex items-center px-2 py-1 text-xs text-gray-700 hover:text-blue-500"
                           onClick={() => {
                             trackInstallation({

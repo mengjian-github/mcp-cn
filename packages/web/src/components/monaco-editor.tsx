@@ -3,10 +3,11 @@
 import dynamic from 'next/dynamic';
 import { FC } from 'react';
 import { type EditorProps } from '@monaco-editor/react';
+import { isPreview } from '@/lib/preview/mode';
 
 const MonacoEditor = dynamic(
   () => {
-    if (typeof window === 'undefined') {
+    if (isPreview || typeof window === 'undefined') {
       return Promise.resolve(() => null);
     }
     return import('@monaco-editor/react').then((mod) => {
@@ -29,5 +30,8 @@ const MonacoEditor = dynamic(
 );
 
 export const ClientMonacoEditor: FC<EditorProps> = (props) => {
+  if (isPreview) {
+    return <pre className="overflow-auto whitespace-pre-wrap break-all p-4 text-sm">{props.value ?? props.defaultValue ?? ''}</pre>;
+  }
   return <MonacoEditor {...props} />;
 }; 

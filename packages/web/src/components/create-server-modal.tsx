@@ -1,6 +1,7 @@
 "use client";
 
 import { useServerStore } from "@/store/server";
+import { isPreview } from "@/lib/preview/mode";
 import { Editor, loader } from "@monaco-editor/react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Cross2Icon } from "@radix-ui/react-icons";
@@ -144,6 +145,7 @@ const CreateServerModal: FC<CreateServerModalProps> = ({
 
   // 配置 Monaco Editor
   useEffect(() => {
+    if (isPreview) return;
     loader.config({
       paths: {
         vs: "https://cdn.jsdelivr.net/npm/monaco-editor@0.52.0/min/vs",
@@ -268,6 +270,7 @@ const CreateServerModal: FC<CreateServerModalProps> = ({
   // 表单提交
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isPreview) return;
 
     if (!validateForm()) return;
 
@@ -483,6 +486,8 @@ const CreateServerModal: FC<CreateServerModalProps> = ({
       </p>
     </div>
   );
+
+  if (isPreview) return null;
 
   return (
     <div>

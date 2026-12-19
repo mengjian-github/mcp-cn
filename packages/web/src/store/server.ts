@@ -1,5 +1,7 @@
 import { ServerInfo } from "@/schema";
 import { create } from "zustand";
+import { isPreview } from "@/lib/preview/mode";
+import { previewServers } from "@/lib/preview/fixtures";
 
 interface ServerState {
   servers: ServerInfo[];
@@ -15,6 +17,10 @@ export const useServerStore = create<ServerState>()((set) => ({
   fetchServers: async () => {
     try {
       set({ loading: true, error: null });
+      if (isPreview) {
+        set({ servers: previewServers(), loading: false });
+        return;
+      }
       const response = await fetch("/api/servers?pageSize=100");
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);

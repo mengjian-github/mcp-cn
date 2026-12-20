@@ -40,7 +40,14 @@ test('OpenNext routes use the bound directory without external requests', async 
   assert.equal((await (await list(req('keywords=%27%20OR%201=1--'))).json()).pagination.total, 0);
   assert.equal((await list(req('pageSize=-1'))).status, 400);
   assert.equal((await (await detail(req('qualifiedName=two&serverId=1'))).json()).data.server_id, 2);
-  assert.equal((await detail(req('serverId=1'))).status, 200);
+  const valid = await (await detail(req('serverId=1'))).json();
+  assert.deepEqual(valid.data.connections, []);
+  assert.equal(valid.data.connectionsUnavailable, undefined);
+  db.exec("UPDATE mcp_servers SET connections='[{type:broken' WHERE server_id=1");
+  const partial = await (await detail(req('serverId=1'))).json();
+  assert.equal(partial.data.qualified_name, 'one');
+  assert.deepEqual(partial.data.connections, []);
+  assert.equal(partial.data.connectionsUnavailable, true);
   assert.equal((await detail(req('serverId=3'))).status, 404);
   assert.equal((await (await tools(req('serverId=1'))).json()).data.tools[0].name, 'help');
   assert.deepEqual((await (await tools(req('serverId=3'))).json()).data.tools, []);

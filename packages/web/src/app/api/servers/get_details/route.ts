@@ -37,12 +37,21 @@ export async function GET(
       return supabaseErrorResponse(error, status);
     }
 
+    // Some imported records have truncated connection JSON. Preserve the detail
+    // without deriving install commands from an unreadable configuration.
+    let connections: unknown;
+    try {
+      connections = JSON.parse(data.connections || '[]');
+    } catch {
+      connections = null;
+    }
     const response: GetMcpServerResponse = {
       code: 0,
       message: 'success',
       data: {
         ...data,
-        connections: data.connections ? JSON.parse(data.connections) : '[]',
+        connections: Array.isArray(connections) ? connections : [],
+        ...(!Array.isArray(connections) && { connectionsUnavailable: true }),
       }
     };
 

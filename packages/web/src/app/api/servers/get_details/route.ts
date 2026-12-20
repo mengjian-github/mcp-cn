@@ -1,3 +1,4 @@
+import { workerDirectory, getEntry } from '@/lib/worker-directory';
 import { getSupabase, supabaseErrorResponse } from '@/lib/supabase';
 import { GetMcpServerResponse } from '@/types/server';
 import { NextRequest, NextResponse } from 'next/server';
@@ -67,6 +68,8 @@ export async function GET(
  */
 const getDetailsConditional = async (params: { serverId: string, qualifiedName: string }) => {
   const { serverId, qualifiedName } = params;
+  const db = workerDirectory();
+  if (db) return getEntry(db, qualifiedName, serverId);
   const supabase = getSupabase();
   if (qualifiedName) {
     return await supabase

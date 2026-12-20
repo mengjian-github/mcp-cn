@@ -1,3 +1,4 @@
+import { workerDirectory, listDirectory } from '@/lib/worker-directory';
 import { getSupabase, supabaseErrorResponse } from '@/lib/supabase';
 import {
   ListMcpServersResponse
@@ -17,22 +18,14 @@ export async function GET(request: NextRequest) {
     const pageSize = searchParams.get('pageSize') ? parseInt(searchParams.get('pageSize')!) : 10;
 
     // 构造 supabase 查询
-    const supabase = getSupabase();
-    let query = supabase
-      .from('mcp_servers')
-      .select('*', { count: 'exact' })
-      .order('use_count', { ascending: false });
-
-    if (keywords) {
-      query = query.or(`qualified_name.ilike.%${keywords}%,display_name.ilike.%${keywords}%`);
+    if (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 1000) {
+      return NextResponse.json({ code: 400 }, { status: 400 });
     }
+    const db = workerDirectory();
+    const { data, error, count, status } = db
+      ? await listDirectory(db, keywords, page, pageSize)
+      : await listLegacy(keywords, page, pageSize);
 
-    // 分页
-    const from = (page - 1) * pageSize;
-    const to = from + pageSize - 1;
-    query = query.range(from, to);
-
-    const { data, error, count, status } = await query;
 
     if (error || status === 0 || status >= 500) {
       return supabaseErrorResponse(error, status);
@@ -94,4 +87,22 @@ export async function POST(request: Request) {
 
     return errorResponse;
   }
+}
+
+async function listLegacy(keywords: string | undefined, page: number, pageSize: number) {
+    const supabase = getSupabase();
+    let query = supabase
+      .from('mcp_servers')
+      .select('*', { count: 'exact' })
+      .order('use_count', { ascending: false });
+
+    if (keywords) {
+      query = query.or(`qualified_name.ilike.%${keywords}%,display_name.ilike.%${keywords}%`);
+    }
+
+    // 分页
+    const from = (page - 1) * pageSize;
+    const to = from + pageSize - 1;
+    query = query.range(from, to);
+    return await query;
 }

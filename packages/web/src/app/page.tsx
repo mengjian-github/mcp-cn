@@ -240,6 +240,51 @@ export default function HomePage() {
                 onClearFilters={handleClearFilters}
               />
             </Flex>
+
+            <article
+              aria-label="Cursor 配置与 MCP 服务查找指南"
+              className="mx-auto mt-12 max-w-3xl space-y-8 border-t border-gray-200/60 pt-10 text-gray-700 leading-7 [overflow-wrap:anywhere]"
+            >
+              <section>
+                <h2 className="mb-3 text-xl font-semibold text-gray-800">
+                  拿到配置，先看启动的包名
+                </h2>
+                <p>
+                  想在 MCP Hub China 查找 Cursor 配置里的服务？先在 <code>mcpServers</code> 下找到对应的 <code>command</code>。如果启动命令是 <code>npx</code>，就到 <code>args</code> 中找实际运行的 npm 包名。
+                </p>
+              </section>
+
+              <section>
+                <h2 className="mb-3 text-xl font-semibold text-gray-800">
+                  示例：为什么不能只搜 my-files
+                </h2>
+                <p>以这段 Cursor 文件操作服务配置为例：</p>
+                <pre className="my-4 max-w-full overflow-x-auto whitespace-pre-wrap rounded-xl border border-gray-200/60 bg-gray-50 p-4 text-sm leading-6 text-gray-800 [overflow-wrap:anywhere]"><code>{`{
+  "mcpServers": {
+    "my-files": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem",
+        "/path/to/docs"
+      ]
+    }
+  }
+}`}</code></pre>
+                <p>
+                  <code>my-files</code> 是可以自定义的本地别名，并不是 npm 包名。即使把它改成 <code>docs</code>，<code>npx</code> 启动的仍是 <code>@modelcontextprotocol/server-filesystem</code>。最后的 <code>/path/to/docs</code> 是允许服务访问的示例目录。
+                </p>
+              </section>
+
+              <section>
+                <h2 className="mb-3 text-xl font-semibold text-gray-800">
+                  用包名或「文件操作」回到目录查找
+                </h2>
+                <p>
+                  <a href="#service-search" className="font-medium text-blue-700 underline underline-offset-4 hover:text-blue-800">返回服务搜索框</a>，输入上面的完整包名试试。如果只知道服务的用途，也可以点击搜索框下方的「文件操作」热搜。目录不一定收录了示例中的服务，查找时只需关键词，无需提交配置。
+                </p>
+              </section>
+            </article>
           </div>
         </section>
       </div>

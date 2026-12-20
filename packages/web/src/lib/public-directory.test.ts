@@ -20,7 +20,7 @@ assert.equal(
 const ids = new Set<number>();
 for (const record of rawDirectory) {
   assert.equal(record.length, 4);
-  assert.equal(typeof record[0], "number");
+  assert.ok(typeof record[0] === "number");
   assert.equal(Number.isSafeInteger(record[0]), true);
   assert.equal(typeof record[1], "string");
   assert.equal(typeof record[2], "string");

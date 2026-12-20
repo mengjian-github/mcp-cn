@@ -1,3 +1,4 @@
+import { workerDirectory, getEntry } from '@/lib/worker-directory';
 import { getSupabase, supabaseErrorResponse } from '@/lib/supabase';
 import { GetMcpServerResponse } from '@/types/server';
 import { NextRequest, NextResponse } from 'next/server';
@@ -36,12 +37,21 @@ export async function GET(
       return supabaseErrorResponse(error, status);
     }
 
+    // Some imported records have truncated connection JSON. Preserve the detail
+    // without deriving install commands from an unreadable configuration.
+    let connections: unknown;
+    try {
+      connections = JSON.parse(data.connections || '[]');
+    } catch {
+      connections = null;
+    }
     const response: GetMcpServerResponse = {
       code: 0,
       message: 'success',
       data: {
         ...data,
-        connections: data.connections ? JSON.parse(data.connections) : '[]',
+        connections: Array.isArray(connections) ? connections : [],
+        ...(!Array.isArray(connections) && { connectionsUnavailable: true }),
       }
     };
 
@@ -67,6 +77,8 @@ export async function GET(
  */
 const getDetailsConditional = async (params: { serverId: string, qualifiedName: string }) => {
   const { serverId, qualifiedName } = params;
+  const db = workerDirectory();
+  if (db) return getEntry(db, qualifiedName, serverId);
   const supabase = getSupabase();
   if (qualifiedName) {
     return await supabase

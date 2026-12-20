@@ -38,7 +38,11 @@ export const OverviewSection: FC<OverviewSectionProps> = ({
       <Separator.Root className="h-px w-full bg-gray-200 my-6" />
 
       <motion.div variants={itemVariants}>
-        <InstallationGuide server={server} />
+        {server.connectionsUnavailable ? (
+          <p role="status" className="text-sm text-gray-700">连接配置不完整，暂时无法提供安装指引。</p>
+        ) : (
+          <InstallationGuide server={server} />
+        )}
       </motion.div>
 
       <Separator.Root className="h-px w-full bg-gray-200 my-6" />

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 export const serverInfoSchema = z.object({
+  connectionsUnavailable: z.boolean().optional(),
   connections: z.array(z.object({
     type: z.string(),
     config: z.object({

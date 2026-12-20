@@ -1,3 +1,4 @@
+import { workerDirectory, getTools } from '@/lib/worker-directory';
 import { getSupabase, supabaseErrorResponse } from '@/lib/supabase';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -15,8 +16,8 @@ function toolsError(error?: unknown, status?: number) {
 export async function GET(request: NextRequest) {
   try {
     const serverId = request.nextUrl.searchParams.get('serverId') || '';
-    const supabase = getSupabase();
-    const { data, error, status } = await supabase
+    const db = workerDirectory();
+    const { data, error, status } = db ? await getTools(db, serverId) : await getSupabase()
       .from('mcp_server_metainfo')
       .select('*')
       .eq('server_id', serverId)

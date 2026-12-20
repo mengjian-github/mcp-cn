@@ -1,8 +1,9 @@
 "use client";
 
 import { useServerStore } from "@/store/server";
+import { filesystemSourceCheckExample } from "@/utils/filesystem-source-check";
 import { getPackageName } from "@/utils";
-import { Flex } from "@radix-ui/themes";
+import { Flex, Heading, Text } from "@radix-ui/themes";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { ContentArea } from "./components/content-area";
 import { HeroSection } from "./components/hero-section";
@@ -240,6 +241,80 @@ export default function HomePage() {
                 onClearFilters={handleClearFilters}
               />
             </Flex>
+
+            {/* Filesystem 来源核对示例：结论先行，位于工具与目录区块之下 */}
+            <div
+              id={filesystemSourceCheckExample.slug}
+              className="mt-12 max-w-4xl mx-auto bg-white/80 backdrop-blur-sm border border-blue-200/60 rounded-2xl shadow-sm p-6 sm:p-8 space-y-5"
+            >
+              <Heading size="4" className="text-gray-800">
+                {filesystemSourceCheckExample.title}
+              </Heading>
+
+              <div className="rounded-xl bg-blue-50/80 border border-blue-200/60 p-4">
+                <Text className="text-blue-900 font-semibold">
+                  {filesystemSourceCheckExample.conclusion}
+                </Text>
+              </div>
+
+              <ol className="space-y-4 list-none p-0 m-0">
+                {filesystemSourceCheckExample.steps.map((step, index) => (
+                  <li key={step.title} className="flex gap-3">
+                    <span
+                      aria-hidden="true"
+                      className="shrink-0 h-7 w-7 rounded-full bg-gradient-to-r from-blue-500 to-indigo-600 text-white text-sm font-bold flex items-center justify-center"
+                    >
+                      {index + 1}
+                    </span>
+                    <div>
+                      <Text className="block font-semibold text-gray-800">
+                        {step.title}
+                      </Text>
+                      <Text className="block text-gray-600 text-sm leading-relaxed break-words">
+                        {step.description}
+                      </Text>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+
+              <div className="flex flex-wrap gap-3 pt-1">
+                <a
+                  href={filesystemSourceCheckExample.links.project.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm text-blue-600 hover:text-blue-800 hover:underline break-all"
+                >
+                  {filesystemSourceCheckExample.links.project.label}
+                </a>
+                <a
+                  href={filesystemSourceCheckExample.links.publisher.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm text-blue-600 hover:text-blue-800 hover:underline break-all"
+                >
+                  {filesystemSourceCheckExample.links.publisher.label}
+                </a>
+                <a
+                  href={filesystemSourceCheckExample.links.package.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm text-blue-600 hover:text-blue-800 hover:underline break-all"
+                >
+                  {filesystemSourceCheckExample.links.package.label}
+                </a>
+              </div>
+
+              <div className="pt-2">
+                <button
+                  type="button"
+                  className="px-5 py-2.5 bg-gradient-to-r from-blue-500 to-indigo-600 text-white text-sm font-medium rounded-lg hover:from-blue-600 hover:to-indigo-700 transition-all duration-200 shadow-md hover:shadow-lg"
+                  onClick={() => setSearchTerm("文件操作")}
+                >
+                  {filesystemSourceCheckExample.returnEntry.label} →
+                </button>
+              </div>
+            </div>
           </div>
         </section>
       </div>

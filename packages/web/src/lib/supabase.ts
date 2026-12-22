@@ -37,7 +37,8 @@ function createLazyClient(key: string | undefined, missingKey: string): Supabase
             onFulfilled?: (v: unknown) => unknown,
             onRejected?: (e: unknown) => unknown,
           ) => Promise.resolve({ data: null, error: { message } }).then(onFulfilled, onRejected);
-          return prop in rejected
+          // prop 可能是 symbol，只有字符串属性才能作为索引使用
+          return typeof prop === "string" && prop in rejected
             ? rejected[prop]
             : () => rejected;
         }

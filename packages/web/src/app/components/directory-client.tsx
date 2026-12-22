@@ -4,7 +4,7 @@ import { ServerInfo } from "@/schema";
 import { useServerStore } from "@/store/server";
 import { getPackageName } from "@/utils";
 import { Flex } from "@radix-ui/themes";
-import { useLayoutEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { ContentArea } from "./content-area";
 import { HeroSection } from "./hero-section";
 import { OneClickInstallBanner } from "./one-click-install-banner";
@@ -31,16 +31,19 @@ export function DirectoryClient({
   const fetchServers = useServerStore((state) => state.fetchServers);
 
   // 同步 store 与服务端注入的初始数据；初始加载失败时才自动重试。
-  useLayoutEffect(() => {
+  useEffect(() => {
     initialize(initialServers, initialError);
-  }, [initialize, initialServers, initialError]);
+    if (initialError) {
+      void fetchServers();
+    }
+  }, [initialize, fetchServers, initialServers, initialError]);
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     document.documentElement.className = theme === "light" ? "light-theme" : "";
   }, [theme]);
 
   // SEO 优化：动态更新页面元数据
-  useLayoutEffect(() => {
+  useEffect(() => {
     if (typeof document !== "undefined" && servers.length > 0) {
       const totalServers = servers.length;
       const totalUsage = servers.reduce(

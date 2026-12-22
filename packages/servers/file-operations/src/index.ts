@@ -89,11 +89,14 @@ class FileOperationsServer {
       try {
         switch (name) {
           case 'read_file':
-            return await this.readFile(args.path);
+            return await this.readFile(this.requireStringArg(args, 'path'));
           case 'write_file':
-            return await this.writeFile(args.path, args.content);
+            return await this.writeFile(
+              this.requireStringArg(args, 'path'),
+              this.requireStringArg(args, 'content')
+            );
           case 'list_directory':
-            return await this.listDirectory(args.path);
+            return await this.listDirectory(this.requireStringArg(args, 'path'));
           default:
             throw new Error(`Unknown tool: ${name}`);
         }
@@ -109,6 +112,18 @@ class FileOperationsServer {
         };
       }
     });
+  }
+
+  /** 读取工具参数中的字符串字段，参数缺失或类型不符时抛出中文错误 */
+  private requireStringArg(
+    args: Record<string, unknown> | undefined,
+    key: string
+  ): string {
+    const value = args?.[key];
+    if (typeof value !== 'string' || value.length === 0) {
+      throw new Error(`缺少或无效的参数: ${key}`);
+    }
+    return value;
   }
 
   private async readFile(filePath: string) {

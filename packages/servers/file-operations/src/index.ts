@@ -10,6 +10,12 @@ import fs from 'fs-extra';
 import path from 'path';
 import mime from 'mime-types';
 
+/** 工具调用参数：path/content 由调用方传入，运行时校验后再使用 */
+interface ToolArguments {
+  path?: unknown;
+  content?: unknown;
+}
+
 class FileOperationsServer {
   private server: Server;
 
@@ -85,15 +91,28 @@ class FileOperationsServer {
     // 处理工具调用
     this.server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const { name, arguments: args } = request.params;
+      // args 在类型上为 unknown 且可能为 undefined，需先收敛为受约束的参数对象
+      const toolArgs: ToolArguments = (args ?? {}) as ToolArguments;
+
+      const requirePath = (): string => {
+        if (typeof toolArgs.path !== 'string' || toolArgs.path.length === 0) {
+          throw new Error('缺少必要参数: path');
+        }
+        return toolArgs.path;
+      };
 
       try {
         switch (name) {
           case 'read_file':
-            return await this.readFile(args.path);
-          case 'write_file':
-            return await this.writeFile(args.path, args.content);
+            return await this.readFile(requirePath());
+          case 'write_file': {
+            if (typeof toolArgs.content !== 'string') {
+              throw new Error('缺少必要参数: content');
+            }
+            return await this.writeFile(requirePath(), toolArgs.content);
+          }
           case 'list_directory':
-            return await this.listDirectory(args.path);
+            return await this.listDirectory(requirePath());
           default:
             throw new Error(`Unknown tool: ${name}`);
         }

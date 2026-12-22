@@ -26,29 +26,29 @@ const PlaygroundPage: FC = () => {
   const itemVariants = {
     hidden: { y: 20, opacity: 0 },
     visible: {
-      y: 0,
-      opacity: 1,
-      transition: {
-        type: "spring",
-        stiffness: 100,
-        damping: 15,
+        y: 0,
+        opacity: 1,
+        transition: {
+          type: "spring" as const,
+          stiffness: 100,
+          damping: 15,
+        },
       },
-    },
-  };
+    };
 
   const iconContainerVariants = {
     hidden: { scale: 0.8, opacity: 0 },
     visible: {
-      scale: 1,
-      opacity: 1,
-      transition: {
-        type: "spring",
-        stiffness: 150,
-        damping: 15,
-        delay: 0.3,
+        scale: 1,
+        opacity: 1,
+        transition: {
+          type: "spring" as const,
+          stiffness: 150,
+          damping: 15,
+          delay: 0.3,
+        },
       },
-    },
-  };
+    };
 
   const features = [
     {

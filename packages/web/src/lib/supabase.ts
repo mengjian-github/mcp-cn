@@ -1,57 +1,83 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { createClient } from '@supabase/supabase-js';
+import { NextResponse } from 'next/server';
 
-/**
- * Supabase 客户端环境变量。
- * 构建阶段（如 Next 页面数据收集）可能没有这些变量，
- * 因此这里只读取、不在模块顶层立即创建客户端。
- */
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-/** 环境变量缺失时返回明确错误信息，而不是抛出异常导致页面 500 */
-function missingEnvMessage(key: string): string {
-  return `Supabase 环境变量未配置：缺少 ${key}（构建或运行时请设置该变量）`;
+class SupabaseUnavailableError extends Error {
+  readonly status = 503;
 }
 
-/**
- * 惰性创建并缓存客户端，避免构建时因缺少环境变量而抛出 "supabaseUrl is required"。
- * 环境变量缺失时返回一个记录了错误信息的降级对象，
- * 调用方通过 then/catch 捕获 error，页面可展示错误状态并由客户端重试。
- */
-function createLazyClient(key: string | undefined, missingKey: string): SupabaseClient {
-  let client: SupabaseClient | null = null;
-  return new Proxy({} as SupabaseClient, {
-    get(_target, prop) {
-      if (!client) {
-        if (!supabaseUrl || !key) {
-          // 返回一个带 error 的降级 thenable，让 supabase 查询链走 catch 分支
-          const message = !supabaseUrl
-            ? missingEnvMessage("NEXT_PUBLIC_SUPABASE_URL")
-            : missingEnvMessage(missingKey);
-          const rejected: Record<string, unknown> = {
-            error: { message },
-            data: null,
-          };
-          rejected.then = (
-            onFulfilled?: (v: unknown) => unknown,
-            onRejected?: (e: unknown) => unknown,
-          ) => Promise.resolve({ data: null, error: { message } }).then(onFulfilled, onRejected);
-          // prop 可能是 symbol，只有字符串属性才能作为索引使用
-          return typeof prop === "string" && prop in rejected
-            ? rejected[prop]
-            : () => rejected;
-        }
-        client = createClient(supabaseUrl, key);
-      }
-      const value = Reflect.get(client, prop);
-      return typeof value === "function" ? value.bind(client) : value;
-    },
-  });
+// 仅在请求执行时读取配置，不保留失败的初始化结果。
+function createSupabaseClient(key: string | undefined) {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const apiKey = key?.trim();
+  if (!url || !apiKey) {
+    throw new SupabaseUnavailableError();
+  }
+
+  try {
+    const parsed = new URL(url);
+    if (['https:', 'http:'].includes(parsed.protocol) && !parsed.username && !parsed.password) {
+      return createClient(url, apiKey);
+    }
+  } catch {
+    // 配置解析和 SDK 初始化异常统一处理，不暴露原始异常。
+    throw new SupabaseUnavailableError();
+  }
+  throw new SupabaseUnavailableError();
 }
 
-// 客户端使用 anon key
-export const supabase = createLazyClient(supabaseAnonKey, "NEXT_PUBLIC_SUPABASE_ANON_KEY");
+// 公开查询仅使用 anon key。
+export function getSupabase() {
+  return createSupabaseClient(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+}
 
-// 服务端 API 使用 service role key (用于写操作)
-export const supabaseAdmin = createLazyClient(supabaseServiceKey, "SUPABASE_SERVICE_ROLE_KEY");
+// 仅供已有的服务端写操作使用，不回退到其他权限。
+export function getSupabaseAdmin() {
+  return createSupabaseClient(process.env.SUPABASE_SERVICE_ROLE_KEY);
+}
+
+function isConnectionFailure(error: unknown, status?: number): boolean {
+  if (error instanceof SyntaxError) return false;
+
+  const failure = error as {
+    code?: string;
+    status?: number;
+    statusCode?: number;
+    name?: string;
+    message?: string;
+    cause?: { code?: string };
+  } | null | undefined;
+  const httpStatus = Number(status ?? failure?.status ?? failure?.statusCode);
+  if (httpStatus === 401 || httpStatus === 403) return false;
+
+  const code = String(failure?.code || failure?.cause?.code || '');
+  // PostgREST 连接及连接池错误、PostgreSQL 连接异常和服务停机。
+  if (/^(?:PGRST00[0-3]|08[0-9A-Z]{3}|57P0[1-3]|53300)$/.test(code)) return true;
+  if (/^(?:PGRST\d{3}|[0-9A-Z]{5})$/.test(code) && code !== 'EPIPE') return false;
+
+  // SDK 可能将 fetch 异常包装为 status 0 的查询结果，而非抛出异常。
+  if ([0, 502, 503, 504].includes(httpStatus)) return true;
+  const networkCode = /\b(?:ECONNREFUSED|ECONNRESET|ECONNABORTED|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|ENETUNREACH|EHOSTUNREACH|EPIPE|UND_ERR_(?:CONNECT_TIMEOUT|HEADERS_TIMEOUT|SOCKET))\b/i;
+  const message = typeof error === 'string' ? error : failure?.message || '';
+  return failure?.name === 'TimeoutError' || networkCode.test(code) || networkCode.test(message) ||
+    /fetch failed|failed to fetch|network(?: request)? (?:error|failed|failure|unavailable)|networkerror|socket hang up|(?:connection|connect) (?:failed|failure|refused|reset|closed|unavailable|timed out|timeout)|(?:failed|unable) to connect|could not connect|database (?:is )?unavailable/i.test(message);
+}
+
+export function supabaseErrorResponse(
+  error: unknown,
+  status?: number,
+  fallbackMessage = '服务器内部错误'
+) {
+  const unavailable = isConnectionFailure(error, status);
+  const code = unavailable ? 503 : 500;
+  return NextResponse.json(
+    { code, message: unavailable ? '数据服务暂不可用，请稍后重试。' : fallbackMessage },
+    {
+      status: code,
+      headers: {
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        Pragma: 'no-cache',
+        Expires: '0',
+      },
+    }
+  );
+}

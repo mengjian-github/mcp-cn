@@ -58,6 +58,8 @@
   ],
   "scripts": {
     "dev": "pnpm --filter @mcp-hub/web dev",
+    "build:worker": "pnpm --filter @mcp-hub/web run build:worker",
+    "worker:config": "node packages/web/scripts/worker-config.mjs",
     "build": "pnpm run build:packages && pnpm run build:servers",
     "build:packages": "pnpm --filter \"./packages/*\" build",
     "build:servers": "pnpm --filter \"./packages/servers/*\" build",

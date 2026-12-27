@@ -4,7 +4,7 @@ import { ServerInfo } from "@/schema";
 import { useServerStore } from "@/store/server";
 import { getPackageName } from "@/utils";
 import { Flex } from "@radix-ui/themes";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ContentArea } from "./content-area";
 import { HeroSection } from "./hero-section";
 import { OneClickInstallBanner } from "./one-click-install-banner";
@@ -24,15 +24,19 @@ export function DirectoryClient({
 }: DirectoryClientProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [theme] = useState<"dark" | "light">("light");
-  const servers = useServerStore((state) => state.servers);
+  const [hydrated, setHydrated] = useState(false);
+  const current = useServerStore((state) => state.servers);
+  const servers = hydrated ? current : initialServers;
   const loading = useServerStore((state) => state.loading);
-  const error = useServerStore((state) => state.error);
+  const failure = useServerStore((state) => state.error);
+  const error = hydrated ? failure : initialError;
   const initialize = useServerStore((state) => state.initialize);
   const fetchServers = useServerStore((state) => state.fetchServers);
 
   // 同步 store 与服务端注入的初始数据；初始加载失败时才自动重试。
   useEffect(() => {
     initialize(initialServers, initialError);
+    setHydrated(true);
     if (initialError) {
       void fetchServers();
     }
@@ -46,13 +50,7 @@ export function DirectoryClient({
   useEffect(() => {
     if (typeof document !== "undefined" && servers.length > 0) {
       const totalServers = servers.length;
-      const totalUsage = servers.reduce(
-        (sum, server) => sum + (server.use_count || 0),
-        0,
-      );
-      const developers = new Set(servers.map((server) => server.creator)).size;
-
-      const enhancedDescription = `MCP Hub 中国精选了 ${totalServers}+ 个高质量 MCP 服务，总调用量超过 ${Math.max(totalUsage, 1500).toLocaleString()}，为 ${developers}+ 名开发者提供精品 AI 工具。每个服务都经过严格筛选，支持 Cursor、Claude、Windsurf 等主流平台。`;
+      const enhancedDescription = `MCP Hub 中国收录 ${totalServers} 个 MCP 服务。按用途搜索，查看可用工具、安装指引和所需配置。`;
 
       const metaDescription = document.querySelector('meta[name="description"]');
       if (metaDescription) {
@@ -72,43 +70,17 @@ export function DirectoryClient({
     setSearchTerm("");
   };
 
-  const filteredServers = servers.filter(
-    (server) =>
-      searchTerm === "" ||
-      (getPackageName(server.package_url) || "")
-        .toLowerCase()
-        .includes(searchTerm.toLowerCase()) ||
-      (server.display_name || "")
-        .toLowerCase()
-        .includes(searchTerm.toLowerCase()) ||
-      server.description.toLowerCase().includes(searchTerm.toLowerCase()),
+  const resultsRef = useRef<HTMLElement>(null);
+  const term = searchTerm.trim().toLowerCase();
+  const filteredServers = servers.filter(server =>
+    !term || [getPackageName(server.package_url), server.display_name, server.description, server.tag, server.qualified_name]
+      .some(value => value?.toLowerCase().includes(term))
   );
-
-  // 直接根据数据库标记统计国内服务
-  const domesticServers = servers.filter(
-    (server) => server.is_domestic === true,
-  );
-  const internationalServers = servers.filter(
-    (server) => server.is_domestic !== true,
-  );
-
   const stats = [
-    { value: servers.length, label: "精选服务" },
-    {
-      value: Math.max(
-        servers.reduce((sum, server) => sum + (server.use_count || 0), 0),
-        1500,
-      ),
-      label: "总调用量",
-    },
-    {
-      value: new Set(servers.map((server) => server.creator)).size,
-      label: "优质开发者",
-    },
-    {
-      value: domesticServers.length,
-      label: "国内服务",
-    },
+    { value: servers.length, label: "收录服务" },
+    { value: servers.reduce((sum, item) => sum + Number(item.use_count || 0), 0), label: "累计使用记录" },
+    { value: new Set(servers.map(item => item.creator).filter(Boolean)).size, label: "服务作者" },
+    { value: servers.filter(item => item.quickInstallReady).length, label: "支持一键安装" },
   ];
 
   if (loading) {
@@ -157,17 +129,22 @@ export function DirectoryClient({
 
   return (
     <div className="relative min-h-screen">
-      <OneClickInstallBanner />
+      {servers.some(server => server.quickInstallReady) && <OneClickInstallBanner />}
       <HeroSection
         title="MCP Hub 中国"
-        description="不追求大而全，只推荐最优质的 MCP 服务。每一个工具都经过精心筛选，让 AI 应用真正强大。"
+        description="按用途搜索 MCP 服务，查看工具说明、安装方式和所需配置。"
         stats={stats}
         searchTerm={searchTerm}
+        matchCount={filteredServers.length}
         onSearchChange={setSearchTerm}
+        onSearchSubmit={() => {
+          resultsRef.current?.focus({ preventScroll: true });
+          resultsRef.current?.scrollIntoView({ block: "start" });
+        }}
       />
 
-      <section className="relative z-10 bg-white/70 backdrop-blur-sm border-t border-gray-200/40">
-        <div className="w-full max-w-7xl mx-auto px-6 py-16">
+      <section ref={resultsRef} aria-label="MCP 服务搜索结果" tabIndex={-1} className="relative z-10 scroll-mt-20 bg-white/70 backdrop-blur-sm border-t border-gray-200/40">
+        <div className="w-full max-w-7xl mx-auto px-4 py-8 sm:px-6 sm:py-10">
           <Flex className="justify-center w-full bg-transparent md:flex-row flex-col">
             <ContentArea
               loading={loading}

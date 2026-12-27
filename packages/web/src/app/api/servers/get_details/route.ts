@@ -1,4 +1,6 @@
-import { supabase } from '@/lib/supabase';
+import { installation } from '@/lib/installation';
+import { workerDirectory, getEntry } from '@/lib/worker-directory';
+import { getSupabase, supabaseErrorResponse } from '@/lib/supabase';
 import { GetMcpServerResponse } from '@/types/server';
 import { NextRequest, NextResponse } from 'next/server';
 /**
@@ -12,10 +14,11 @@ export async function GET(
     const searchParams = request.nextUrl.searchParams;
     const serverId = searchParams.get('serverId') || '';
     const qualifiedName = searchParams.get('qualifiedName') || '';
-    console.info('getMcpServerDetails params:', { serverId, qualifiedName });
 
-    // 查询supabase
-    const { data, error } = await getDetailsConditional({ serverId, qualifiedName });
+    if (!qualifiedName && !/^[1-9][0-9]{0,14}$/.test(serverId)) {
+      return NextResponse.json({ code: 400 }, { status: 400 });
+    }
+    const { data, error, status } = await getDetailsConditional({ serverId, qualifiedName });
 
     if (error) {
       if (error.code === 'PGRST116') { // not found
@@ -26,50 +29,38 @@ export async function GET(
           },
           { status: 404 }
         );
-        
+
         // 404响应也不缓存
         notFoundResponse.headers.set('Cache-Control', 'no-cache, no-store, must-revalidate');
         notFoundResponse.headers.set('Pragma', 'no-cache');
         notFoundResponse.headers.set('Expires', '0');
-        
+
         return notFoundResponse;
       }
-      throw error;
+      return supabaseErrorResponse(error, status);
     }
 
+    const connections = installation(data);
     const response: GetMcpServerResponse = {
       code: 0,
       message: 'success',
       data: {
         ...data,
-        connections: data.connections ? JSON.parse(data.connections) : '[]',
+        connections: connections ?? [],
+        ...(!connections && { connectionsUnavailable: true }),
       }
     };
 
     const nextResponse = NextResponse.json(response);
-    
+
     // 设置缓存控制头
     nextResponse.headers.set('Cache-Control', 'no-cache, no-store, must-revalidate');
     nextResponse.headers.set('Pragma', 'no-cache');
     nextResponse.headers.set('Expires', '0');
-    
+
     return nextResponse;
-  } catch (error: any) {
-    console.error('getMcpServerDetails error:', error);
-    const errorResponse = NextResponse.json(
-      {
-        code: 500,
-        message: error.message || '服务器内部错误'
-      },
-      { status: 500 }
-    );
-    
-    // 错误响应也不缓存
-    errorResponse.headers.set('Cache-Control', 'no-cache, no-store, must-revalidate');
-    errorResponse.headers.set('Pragma', 'no-cache');
-    errorResponse.headers.set('Expires', '0');
-    
-    return errorResponse;
+  } catch (error) {
+    return supabaseErrorResponse(error);
   }
 }
 
@@ -82,13 +73,16 @@ export async function GET(
  */
 const getDetailsConditional = async (params: { serverId: string, qualifiedName: string }) => {
   const { serverId, qualifiedName } = params;
+  const db = workerDirectory();
+  if (db) return getEntry(db, qualifiedName, serverId);
+  const supabase = getSupabase();
   if (qualifiedName) {
     return await supabase
       .from('mcp_servers')
       .select('*')
       .eq('qualified_name', qualifiedName)
       .single();
-  } 
+  }
   return await supabase
     .from('mcp_servers')
     .select('*')

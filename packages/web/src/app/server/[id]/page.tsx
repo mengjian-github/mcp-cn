@@ -3,7 +3,7 @@
 import { ServerInfo, ServerTool } from "@/schema";
 import { Text } from "@radix-ui/themes";
 import { useQuery } from "@tanstack/react-query";
-import { useParams, usePathname, useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { FC, useEffect, useState } from "react";
 import { Breadcrumb } from "./components/breadcrumb";
 import { ServerHeader } from "./components/server-header";
@@ -18,26 +18,24 @@ import { TabsSection } from "./components/tabs-section";
  */
 const ServerDetailPage: FC = () => {
   const router = useRouter();
-  const pathname = usePathname();
   const { id } = useParams<{ id: string }>();
   const serverId = id || "";
 
-  const [server, setServer] = useState<ServerInfo | null>(null);
-  const [tools, setTools] = useState<ServerTool[]>([]);
   const [isLiked, setIsLiked] = useState(false);
   const [activeTab, setActiveTab] = useState("overview");
 
   /**
    * 获取服务器详情
    */
-  const fetchServerDetail = async (): Promise<ServerInfo> => {
+  const fetchServerDetail = async (
+    signal: AbortSignal,
+  ): Promise<ServerInfo> => {
     const response = await fetch(
-      `/api/servers/get_details?serverId=${serverId}`,
+      `/api/servers/get_details?serverId=${encodeURIComponent(serverId)}`,
+      { signal },
     );
 
-    if (!response.ok) {
-      throw new Error(`API请求失败: ${response.status}`);
-    }
+    if (!response.ok) throw new Error(response.status === 404 ? "not_found" : "unavailable");
     const responseData = (await response.json()) as {
       code: number;
       data: ServerInfo;
@@ -53,39 +51,39 @@ const ServerDetailPage: FC = () => {
   // 使用 useQuery 请求服务器数据
   const serverQuery = useQuery({
     queryKey: ["serverDetail", serverId],
-    queryFn: fetchServerDetail,
+    queryFn: ({ signal }) => fetchServerDetail(signal),
     staleTime: 5 * 60 * 1000, // 数据5分钟内不会被标记为过期
-    retry: 2, // 失败重试次数
+    retry: false,
   });
 
-  // 处理服务器数据的成功和错误状态
+  const server = serverQuery.data;
+
   useEffect(() => {
     if (serverQuery.isSuccess) {
-      setServer(serverQuery.data);
-      
+
       // 动态更新页面标题和描述 (客户端 SEO 优化)
       if (typeof document !== 'undefined') {
         document.title = `${serverQuery.data.display_name} - MCP Hub 中国`;
-        
+
         // 更新 meta description
         const metaDescription = document.querySelector('meta[name="description"]');
         if (metaDescription) {
-          metaDescription.setAttribute('content', 
+          metaDescription.setAttribute('content',
             `${serverQuery.data.description} - 在 MCP Hub 中国发现和使用这个强大的 MCP 服务，支持 Cursor、Claude、Windsurf 等平台。`
           );
         }
-        
+
         // 更新 Open Graph 标签
         const ogTitle = document.querySelector('meta[property="og:title"]');
         if (ogTitle) {
           ogTitle.setAttribute('content', `${serverQuery.data.display_name} - MCP Hub 中国`);
         }
-        
+
         const ogDescription = document.querySelector('meta[property="og:description"]');
         if (ogDescription) {
           ogDescription.setAttribute('content', serverQuery.data.description);
         }
-        
+
         const ogUrl = document.querySelector('meta[property="og:url"]');
         if (ogUrl) {
           ogUrl.setAttribute('content', `https://mcp-cn.com/server/${serverId}`);
@@ -106,50 +104,52 @@ const ServerDetailPage: FC = () => {
   /**
    * 获取工具数据
    */
-  const fetchTools = async (): Promise<ServerTool[]> => {
+  const fetchTools = async (signal: AbortSignal): Promise<ServerTool[]> => {
     const response = await fetch(
-      `/api/meta_info/get_tools?serverId=${serverId}`,
+      `/api/meta_info/get_tools?serverId=${encodeURIComponent(serverId)}`,
+      { signal },
     );
 
     if (!response.ok) {
-      throw new Error(`API请求失败: ${response.status}`);
+      throw new Error("工具加载失败");
     }
-    const responseData = (await response.json()) as {
-      code: number;
-      data: {
-        tools: ServerTool[];
-      };
-      message: string;
-    };
 
-    if (responseData.code === 0) {
-      return responseData.data.tools;
+    const responseData = (await response.json()) as {
+      code?: unknown;
+      data?: { tools?: unknown; availability?: string };
+    };
+    if (responseData?.data?.availability === "incomplete") throw new Error("incomplete");
+    if (responseData?.data?.availability === "missing") throw new Error("missing");
+    const tools = responseData?.data?.tools;
+
+    if (
+      responseData?.code !== 0 ||
+      !Array.isArray(tools) ||
+      !tools.every(
+        (tool) =>
+          typeof tool?.name === "string" &&
+          tool.name.trim().length > 0 &&
+          (tool.description == null || typeof tool.description === "string") &&
+          (tool.translation == null || typeof tool.translation === "string"),
+      )
+    ) {
+      throw new Error("工具加载失败");
     }
-    throw new Error(responseData.message);
+
+    return tools;
   };
 
   // 使用 useQuery 请求工具数据
   const toolsQuery = useQuery({
     queryKey: ["toolsData", serverId],
-    queryFn: fetchTools,
-    staleTime: 5 * 60 * 1000, // 数据5分钟内不会被标记为过期
-    retry: 2, // 失败重试次数
+    queryFn: ({ signal }) => fetchTools(signal),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+    networkMode: "always",
+    refetchOnWindowFocus: false,
+    // 获取详情后再查工具，避免对不存在的服务发起请求。
+    enabled: serverQuery.isSuccess,
   });
-
-  // 处理工具数据的成功和错误状态
-  useEffect(() => {
-    if (toolsQuery.isSuccess) {
-      setTools(toolsQuery.data);
-    }
-    if (toolsQuery.isError && toolsQuery.error instanceof Error) {
-      console.error("请求工具数据失败:", toolsQuery.error);
-    }
-  }, [
-    toolsQuery.isSuccess,
-    toolsQuery.isError,
-    toolsQuery.data,
-    toolsQuery.error,
-  ]);
 
   // 返回首页
   const handleBackToHome = () => {
@@ -169,6 +169,16 @@ const ServerDetailPage: FC = () => {
           <p className="mt-4 text-gray-600">正在加载服务详情...</p>
         </div>
       </div>
+    );
+  }
+
+  if (serverQuery.isError && serverQuery.error.message !== "not_found") {
+    return (
+      <main className="mx-auto max-w-xl p-10 text-center">
+        <p role="status">暂时无法加载服务详情。</p>
+        <button className="mt-4 underline" onClick={() => void serverQuery.refetch()}>重试</button>
+        <button className="ml-6 underline" onClick={handleBackToHome}>返回首页</button>
+      </main>
     );
   }
 
@@ -229,7 +239,7 @@ const ServerDetailPage: FC = () => {
           })
         }}
       />
-      
+
       <div className="min-h-[calc(100vh-105px)] bg-slate-50">
         <div className="max-w-6xl mx-auto px-4 py-6 md:px-6">
           <Breadcrumb server={server} onBackToHome={handleBackToHome} />
@@ -242,7 +252,7 @@ const ServerDetailPage: FC = () => {
           <div className="mt-6 flex flex-col lg:flex-row gap-6">
             <TabsSection
               server={server}
-              tools={tools}
+              toolsQuery={toolsQuery}
               activeTab={activeTab}
               onTabChange={setActiveTab}
             />

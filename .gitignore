@@ -103,3 +103,7 @@ Thumbs.db
 # package-lock.json
 # yarn.lock
 # pnpm-lock.yaml
+# Worker artifacts and account-specific bindings
+.open-next/
+.wrangler/
+wrangler.bound.jsonc

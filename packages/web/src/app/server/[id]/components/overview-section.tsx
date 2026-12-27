@@ -38,7 +38,18 @@ export const OverviewSection: FC<OverviewSectionProps> = ({
       <Separator.Root className="h-px w-full bg-gray-200 my-6" />
 
       <motion.div variants={itemVariants}>
-        <InstallationGuide server={server} />
+        {server.connectionsUnavailable || !server.connections.length ? (
+          <p role="status" className="text-sm leading-6 text-gray-700">
+            暂时无法验证安装配置。
+            {server.package_url === "https://www.npmjs.com/package/" + server.qualified_name && (
+              <a className="mt-2 block w-fit font-medium text-blue-700 underline" href={server.package_url} target="_blank" rel="noopener noreferrer">
+                查看 npm 软件包说明
+              </a>
+            )}
+          </p>
+        ) : (
+          <InstallationGuide server={server} />
+        )}
       </motion.div>
 
       <Separator.Root className="h-px w-full bg-gray-200 my-6" />

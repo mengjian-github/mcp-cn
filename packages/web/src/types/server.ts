@@ -56,7 +56,7 @@ export interface GetMcpServerRequest {
 export interface GetMcpServerResponse {
   code: number;
   message: string;
-  data: McpServerModel;
+  data: Omit<McpServerModel, 'connections'> & { connections: unknown[]; connectionsUnavailable?: boolean };
 }
 
 export interface McpToolModel {
@@ -121,4 +121,4 @@ export interface RemoveMcpServerResponse {
 export interface UpdateMcpServerResponse {
   code: number;
   message: string;
-} 
+}

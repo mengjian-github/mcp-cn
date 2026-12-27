@@ -16,6 +16,7 @@ const nextConfig = {
 
   // 性能优化
   experimental: {
+    cpus: 2,
     optimizeCss: true,
     scrollRestoration: true,
   },
@@ -143,6 +144,7 @@ const nextConfig = {
 
   // 环境变量
   env: {
+    NEXT_PUBLIC_MCP_BUILD_TIME: process.env.NEXT_PUBLIC_MCP_BUILD_TIME || String(Date.now()),
     SITE_URL: process.env.SITE_URL || 'https://mcp-cn.com',
   },
 

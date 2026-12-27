@@ -2,6 +2,8 @@ import { ServerInfo } from "@/schema";
 import { loadServerDirectory } from "@/lib/server-directory";
 import { DirectoryClient } from "./components/directory-client";
 
+export const dynamic = "force-dynamic";
+
 /**
  * 首页（服务端组件）：在服务端加载 MCP 目录数据后注入客户端目录组件，
  * 确保 SSR HTML 与搜索爬虫首屏看到真实服务卡片而非空状态。
@@ -44,7 +46,7 @@ export default async function HomePage() {
               url: "https://mcp-cn.com",
               logo: {
                 "@type": "ImageObject",
-                url: "https://mcp-cn.com/logo.png",
+                url: "https://mcp-cn.com/logo.svg",
               },
               sameAs: ["https://github.com/mengjian-github/mcp-cn"],
             },
@@ -72,7 +74,7 @@ export default async function HomePage() {
                 },
               })),
             },
-          }),
+          }).replace(/</g, "\\u003c"),
         }}
       />
 
@@ -109,7 +111,7 @@ export default async function HomePage() {
                 },
               },
             ],
-          }),
+          }).replace(/</g, "\\u003c"),
         }}
       />
 

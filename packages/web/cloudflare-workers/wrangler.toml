@@ -1,6 +1,8 @@
 name = "mcp-cn-api-cache"
 main = "api-cache.js"
 compatibility_date = "2024-03-01"
+# D1 迁移目录：shipsite_events 的增量迁移（仅建表与索引，无自动清理）
+migrations_dir = "../migrations"
 
 # 路由配置 - 替换你的域名
 routes = [
@@ -12,12 +14,30 @@ routes = [
 VERCEL_DOMAIN = "mcp-cn.vercel.app"
 CACHE_VERSION = "v1"
 
+# Shipsite 事件存储（D1）：POST /api/_site/events 由本 Worker 直接写入 shipsite_events（迁移见 ../migrations）。
+# database_id 为占位符：部署代理会将其绑定到 owner 账户中真实的 "mcp-cn-events" 数据库（先查找，不存在则创建）。
+[[d1_databases]]
+binding = "DB"
+database_name = "mcp-cn-events"
+database_id = "00000000-0000-0000-0000-000000000000"
+
 # 生产环境配置
 [env.production]
 name = "mcp-cn-api-cache-prod"
 vars = { ENVIRONMENT = "production" }
 
+# 按环境显式声明事件 D1 绑定，确保 wrangler deploy --env production 同样写入事件
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "mcp-cn-events"
+database_id = "00000000-0000-0000-0000-000000000000"
+
 # 开发环境配置
 [env.development]
 name = "mcp-cn-api-cache-dev"
 vars = { ENVIRONMENT = "development" }
+
+[[env.development.d1_databases]]
+binding = "DB"
+database_name = "mcp-cn-events"
+database_id = "00000000-0000-0000-0000-000000000000"

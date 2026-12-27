@@ -222,6 +222,73 @@ export default function RootLayout({
             `,
           }}
         />
+        {/* 生产环境隐私安全分析加载器：GTM / Plausible / Clarity / Cloudflare beacon / site_events */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function () {
+                try {
+                  var host = location.hostname;
+                  if (host !== 'mcp-cn.com' && host !== 'www.mcp-cn.com') return;
+                  if (window.__shipsiteAnalyticsLoaded) return;
+                  window.__shipsiteAnalyticsLoaded = true;
+                  var dnt = navigator.doNotTrack === '1' || navigator.doNotTrack === 'yes' || window.doNotTrack === '1' || navigator.msDoNotTrack === '1';
+                  var gpc = navigator.globalPrivacyControl === true;
+                  if (dnt || gpc || window.__shipsiteConsent === false) return;
+                  function add(src, attrs) {
+                    var s = document.createElement('script');
+                    s.src = src;
+                    s.async = true;
+                    for (var k in (attrs || {})) s.setAttribute(k, attrs[k]);
+                    document.head.appendChild(s);
+                    return s;
+                  }
+                  // GTM (missing vendor only)
+                  if (!window.google_tag_manager) {
+                    window.dataLayer = window.dataLayer || [];
+                    window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
+                    add('https://www.googletagmanager.com/gtm.js?id=GTM-WHMBHH4D');
+                  }
+                  // Plausible (missing vendor only)
+                  if (!document.querySelector('script[src*="plausible.shipsolo.io"]')) {
+                    add('https://plausible.shipsolo.io/js/script.js', { defer: 'defer', 'data-domain': 'mcp-cn.com' });
+                  }
+                  // Microsoft Clarity (missing vendor only)
+                  if (!window.clarity) {
+                    add('https://www.clarity.ms/tag/ztz3stsrpb');
+                    window._clarityQueue = window._clarityQueue || [];
+                    window.clarity = function () { window._clarityQueue.push(arguments); };
+                  }
+                  // Cloudflare insights beacon
+                  if (!document.querySelector('script[data-cf-beacon]')) {
+                    var b = document.createElement('script');
+                    b.defer = true;
+                    b.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+                    b.setAttribute('data-cf-beacon', '{"token": "523c483422f143688cd6dcf61d221335"}');
+                    (document.body || document.head).appendChild(b);
+                  }
+                  // page_view to the site's own event endpoint (aggregate mode: no sid, nothing stored in the browser)
+                  var props = {};
+                  try {
+                    var nav = (performance.getEntriesByType('navigation')[0] || {});
+                    var refHost = document.referrer ? new URL(document.referrer).hostname : '';
+                    if ((!document.referrer || refHost !== host) && nav.type !== 'reload') props.entrance = true;
+                    if (refHost && refHost !== host) props.referrer = refHost;
+                    var us = new URLSearchParams(location.search).get('utm_source');
+                    if (us) props.utm_source = String(us).slice(0, 64);
+                  } catch (e) {}
+                  var payload = JSON.stringify({ name: 'page_view', path: location.pathname, props: props, sid: '' });
+                  try {
+                    var blob = new Blob([payload], { type: 'application/json' });
+                    if (!(navigator.sendBeacon && navigator.sendBeacon('/api/_site/events', blob))) {
+                      fetch('/api/_site/events', { method: 'POST', body: payload, keepalive: true, headers: { 'Content-Type': 'application/json' } });
+                    }
+                  } catch (e) {}
+                } catch (e) {}
+              })();
+            `,
+          }}
+        />
       </head>
       <body className={inter.className}>
         <Providers>

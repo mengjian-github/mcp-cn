@@ -21,7 +21,7 @@ export const SEO: React.FC<SEOProps> = ({
   description,
   keywords = [],
   canonical,
-  ogImage = '/images/og-image.png',
+  ogImage = '/logo.svg',
   ogType = 'website',
   twitterCard = 'summary_large_image',
   jsonLd,
@@ -129,11 +129,11 @@ export const SEO: React.FC<SEOProps> = ({
 
 // 特定页面的 SEO 预设
 export const HomePageSEO: React.FC<{ stats?: any[] }> = ({ stats = [] }) => {
-  const totalServers = stats.find(s => s.label === 'MCP 服务')?.value || 0;
-  const totalUsage = stats.find(s => s.label === '总调用量')?.value || 0;
+  const totalServers = stats.find(s => s.label === '收录服务')?.value || 0;
+  const totalUsage = stats.find(s => s.label === '累计使用记录')?.value || 0;
   
   const enhancedDescription = totalServers > 0 
-    ? `MCP Hub 中国汇聚了 ${totalServers}+ 个优质 MCP 服务，总调用量超过 ${totalUsage.toLocaleString()}。支持 Cursor、Claude、Windsurf 等主流平台，让 AI 应用更强大。`
+    ? `MCP Hub 中国汇聚了 ${totalServers} 个 MCP 服务，累计使用记录 ${totalUsage.toLocaleString()} 条。支持 Cursor、Claude、Windsurf 等主流平台，让 AI 应用更强大。`
     : undefined;
 
   const jsonLd = {
@@ -156,7 +156,7 @@ export const HomePageSEO: React.FC<{ stats?: any[] }> = ({ stats = [] }) => {
       url: "https://mcp-cn.com",
       logo: {
         "@type": "ImageObject",
-        url: "https://mcp-cn.com/logo.png"
+        url: "https://mcp-cn.com/logo.svg"
       }
     }
   };
@@ -224,4 +224,4 @@ export const ServerPageSEO: React.FC<{ server: any; serverId: string }> = ({
       jsonLd={jsonLd}
     />
   );
-}; 
+};

@@ -8,7 +8,7 @@ import { trackPageClick } from "@/tracks";
 import { cn } from "@/utils/cn";
 import * as Avatar from "@radix-ui/react-avatar";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import { User, LogOut, Code, FileText, Github, ExternalLink, Plus, Users } from "lucide-react";
+import { User, LogOut, Code, FileText, Github, ExternalLink, Plus, Users, Menu, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
@@ -21,6 +21,9 @@ const LS_KEYS = {
   IS_LOGGED_IN: "mcp_is_logged_in",
   USER_INFO: "mcp_user_info",
 };
+
+const navItemClass =
+  "flex min-h-11 min-w-0 items-center rounded-lg px-3 py-2 text-left text-sm font-medium [overflow-wrap:anywhere] transition-colors duration-200 hover:text-blue-600 hover:bg-blue-50 focus-visible:ring-2 focus-visible:ring-blue-600 lg:min-h-9 lg:rounded-full lg:px-4";
 
 const BaseNavLink = ({
   icon,
@@ -36,17 +39,17 @@ const BaseNavLink = ({
   external?: boolean;
 }) => {
   const linkClass = cn(
-    "flex items-center h-9 font-medium rounded-full px-4 transition-all duration-200 hover:text-blue-600 hover:bg-blue-50 whitespace-nowrap text-sm",
+    navItemClass,
     isActive ? "text-blue-600 bg-blue-50" : "text-gray-600",
   );
 
   const content = (
     <>
-      <span className="flex items-center justify-center w-5 h-5 mr-2 opacity-80">
+      <span className="flex shrink-0 items-center justify-center w-5 h-5 mr-2 opacity-80">
         {icon}
       </span>
       <span>{label}</span>
-      {external && <ExternalLink className="w-3 h-3 ml-1 opacity-50" />}
+      {external && <ExternalLink className="w-3 h-3 shrink-0 ml-1 opacity-50" />}
     </>
   );
 
@@ -64,7 +67,7 @@ const BaseNavLink = ({
   }
 
   return (
-    <Link href={path} className={linkClass}>
+    <Link href={path} className={linkClass} aria-current={isActive ? "page" : undefined}>
       {content}
     </Link>
   );
@@ -119,13 +122,13 @@ const NavButton = forwardRef<HTMLButtonElement, NavButtonProps>(
   ({ icon, label, onClick, variant = "normal" }, ref) => (
     <button
       className={cn(
-        "flex items-center h-9 font-medium rounded-full px-4 transition-all duration-200 hover:text-blue-600 hover:bg-blue-50 whitespace-nowrap text-sm",
+        navItemClass,
         variant === "tinted" ? "bg-blue-50 text-blue-600" : "",
       )}
       onClick={onClick}
       ref={ref}
     >
-      <span className="flex items-center justify-center w-5 h-5 mr-2 opacity-80">
+      <span className="flex shrink-0 items-center justify-center w-5 h-5 mr-2 opacity-80">
         {icon}
       </span>
       <span>{label}</span>
@@ -144,6 +147,47 @@ export const Header = () => {
   const positionState = useState({ x: 0, y: 0 });
   const setButtonPosition = positionState[1];
   const [isWechatModalOpen, setIsWechatModalOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const navigationRef = useRef<HTMLElement>(null);
+
+  const closeMenu = () => {
+    setMenuOpen(false);
+    menuButtonRef.current?.focus({ preventScroll: true });
+  };
+
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const dismiss = () => setMenuOpen(false);
+    const handleOutside = (event: Event) => {
+      if (
+        event.target instanceof Node &&
+        !navigationRef.current?.contains(event.target) &&
+        !menuButtonRef.current?.contains(event.target)
+      ) {
+        dismiss();
+      }
+    };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeMenu();
+      }
+    };
+
+    document.addEventListener("pointerdown", handleOutside);
+    document.addEventListener("focusin", handleOutside);
+    document.addEventListener("keydown", handleEscape);
+    desktop.addEventListener("change", dismiss);
+    return () => {
+      document.removeEventListener("pointerdown", handleOutside);
+      document.removeEventListener("focusin", handleOutside);
+      document.removeEventListener("keydown", handleEscape);
+      desktop.removeEventListener("change", dismiss);
+    };
+  }, [menuOpen]);
 
   useEffect(() => {
     setMounted(true);
@@ -206,9 +250,14 @@ export const Header = () => {
   console.log("handleCreateServerClick", handleCreateServerClick);
 
   const headerContent = (
-    <header className="h-16 flex justify-center items-center bg-white/95 border-b border-gray-200/50 transition-all duration-300 px-4 backdrop-blur-lg sticky top-0 z-50 shadow-sm">
-      <div className="w-full max-w-[1800px] flex justify-between items-center">
-        <Link href="/" className="flex items-center group">
+    <header
+      className={cn(
+        "sticky top-0 flex min-h-16 items-center justify-center border-b border-gray-200/50 bg-white/95 px-4 shadow-sm backdrop-blur-lg transition-colors duration-300",
+        menuOpen ? "z-[60]" : "z-50",
+      )}
+    >
+      <div className="flex w-full min-w-0 max-w-[1800px] items-center justify-between gap-4">
+        <Link href="/" className="group flex shrink-0 items-center">
           <div className="h-10 w-10 cursor-pointer relative group-hover:scale-105 transition-transform duration-200">
             <Image
               src="/logo.svg"
@@ -226,7 +275,41 @@ export const Header = () => {
           </div>
         </Link>
 
-        <div className="flex flex-1 items-center justify-end gap-2 md:gap-3 overflow-x-auto">
+        <button
+          ref={menuButtonRef}
+          type="button"
+          aria-label={menuOpen ? "关闭导航菜单" : "打开导航菜单"}
+          aria-expanded={menuOpen}
+          aria-controls="header-navigation"
+          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium text-gray-700 transition-colors hover:bg-blue-50 focus-visible:ring-2 focus-visible:ring-blue-600 aria-expanded:bg-blue-50 aria-expanded:text-blue-700 lg:hidden"
+          onClick={(event) => {
+            event.currentTarget.focus({ preventScroll: true });
+            setMenuOpen((open) => !open);
+          }}
+        >
+          {menuOpen ? (
+            <X className="h-5 w-5" aria-hidden="true" />
+          ) : (
+            <Menu className="h-5 w-5" aria-hidden="true" />
+          )}
+          菜单
+        </button>
+
+        <nav
+          id="header-navigation"
+          ref={navigationRef}
+          aria-label="主导航"
+          className={cn(
+            "min-w-0 gap-1 lg:flex lg:flex-1 lg:items-center lg:justify-end lg:gap-3",
+            "max-lg:absolute max-lg:right-3 max-lg:top-full max-lg:w-[calc(100%_-_1.5rem)] max-lg:max-w-sm max-lg:max-h-[calc(100dvh_-_5rem)] max-lg:flex-col max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:rounded-xl max-lg:border max-lg:border-gray-200 max-lg:bg-white max-lg:p-2 max-lg:shadow-lg",
+            menuOpen ? "flex" : "hidden",
+          )}
+          onClick={(event) => {
+            if (menuOpen && event.target instanceof Element && event.target.closest("a, button")) {
+              closeMenu();
+            }
+          }}
+        >
           <NavLink
             icon={<FileText />}
             label="官方文档"
@@ -261,12 +344,17 @@ export const Header = () => {
             ref={createServerButtonRef}
             onClick={handleCreateServerClick}
           /> */}
-        </div>
+        </nav>
       </div>
 
       <WechatGroupModal
         visible={isWechatModalOpen}
-        onClose={() => setIsWechatModalOpen(false)}
+        onClose={() => {
+          setIsWechatModalOpen(false);
+          requestAnimationFrame(() => {
+            menuButtonRef.current?.focus({ preventScroll: true });
+          });
+        }}
       />
 
       {/* <CreateServerModal
@@ -301,7 +389,6 @@ export const Header = () => {
               <p className="text-xs text-gray-500 m-0 leading-3">中国版</p>
             </div>
           </div>
-          <div className="flex flex-1 items-center justify-end gap-2 md:gap-3 overflow-x-auto" />
         </div>
       </header>
     );

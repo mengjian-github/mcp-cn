@@ -65,9 +65,7 @@ export const metadata: Metadata = {
     siteName: "MCP Hub 中国",
     images: [
       {
-        url: "/images/og-image.png",
-        width: 1200,
-        height: 630,
+        url: "/logo.svg",
         alt: "MCP Hub 中国 - MCP 生态平台",
       },
     ],
@@ -76,7 +74,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "MCP Hub 中国 - 精选优质 MCP 服务平台",
     description: "精选优质 MCP 服务平台，不追求大而全，只推荐经过严格筛选的高质量工具。让 AI 应用真正强大。",
-    images: ["/images/twitter-image.png"],
+    images: ["/logo.svg"],
   },
   robots: {
     index: true,
@@ -153,7 +151,7 @@ export default function RootLayout({
                 url: "https://mcp-cn.com",
                 logo: {
                   "@type": "ImageObject",
-                  url: "https://mcp-cn.com/logo.png"
+                  url: "https://mcp-cn.com/logo.svg"
                 }
               }
             })

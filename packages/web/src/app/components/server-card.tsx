@@ -113,6 +113,7 @@ export const ServerCard: FC<ServerCardProps> = ({
   const handleQuickInstall = async (event: React.MouseEvent) => {
     event.preventDefault();
     event.stopPropagation();
+    if (!server.quickInstallReady) return;
     
     try {
       // 生成MCP配置（不包含环境变量，因为卡片上无法配置）
@@ -157,15 +158,13 @@ export const ServerCard: FC<ServerCardProps> = ({
   const avatarColor = getAvatarColor(serverId);
 
   return (
-    <Link
-      href={`/server/${server.server_id}`}
+    <article
       className={classNames(
-        "w-full h-full rounded-xl shadow-sm border border-gray-200/60 transition-all duration-300 hover:shadow-lg hover:shadow-blue-100/50 hover:border-blue-200 hover:-translate-y-1 p-5 bg-white/90 backdrop-blur-sm cursor-pointer flex flex-col group",
+        "relative w-full min-w-0 h-full rounded-xl shadow-sm border border-gray-200/60 transition-all duration-300 hover:shadow-lg hover:shadow-blue-100/50 hover:border-blue-200 hover:-translate-y-1 p-5 bg-white/90 backdrop-blur-sm cursor-pointer flex flex-col group",
         {
           "ring-2 ring-blue-500 ring-opacity-50": highlight,
         },
       )}
-      onClick={handleCardClick}
     >
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center flex-1 min-w-0">
@@ -185,13 +184,21 @@ export const ServerCard: FC<ServerCardProps> = ({
               </Avatar.Fallback>
             )}
           </Avatar.Root>
-          <span className="text-lg font-semibold truncate text-gray-800 group-hover:text-blue-600 transition-colors duration-200">{serverName}</span>
+          <Link
+            href={`/server/${server.server_id}`}
+            className="truncate text-lg font-semibold text-gray-800 transition-colors after:absolute after:inset-0 after:rounded-xl hover:text-blue-600 focus-visible:after:outline focus-visible:after:outline-blue-600"
+            onClick={handleCardClick}
+          >
+            {serverName}
+          </Link>
         </div>
         
         {/* Cursor一键安装按钮 */}
-        {isDeeplinkSupported && (
+        {isDeeplinkSupported && server.quickInstallReady && (
           <motion.button
-            className="ml-2 p-2 text-gray-400 hover:text-blue-500 hover:bg-blue-50 rounded-lg transition-colors opacity-0 group-hover:opacity-100"
+            type="button"
+            aria-label={`将 ${serverName} 安装到 Cursor`}
+            className="relative z-10 ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-blue-600 hover:bg-blue-50 focus-visible:outline focus-visible:outline-blue-600"
             onClick={handleQuickInstall}
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
@@ -239,6 +246,6 @@ export const ServerCard: FC<ServerCardProps> = ({
           )}
         </div>
       </div>
-    </Link>
+    </article>
   );
 };

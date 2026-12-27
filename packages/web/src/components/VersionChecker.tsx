@@ -1,60 +1,32 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { toast } from 'react-hot-toast';
 
-// 生成构建时间戳
-const BUILD_TIME = process.env.NODE_ENV === 'production' ? Date.now() : 0;
+// The API and client share a single build stamp. A new Worker instance
+// or a first-time service worker registration does not mean a new release.
+const BUILD_TIME = Number(process.env.NEXT_PUBLIC_MCP_BUILD_TIME);
 
 export default function VersionChecker() {
-  const [hasUpdate, setHasUpdate] = useState(false);
-
   useEffect(() => {
-    // 检查是否有新版本
+    if (!BUILD_TIME) return;
+    let active = true;
     const checkForUpdates = async () => {
+      if (!active || document.hidden) return;
       try {
-        // 定期检查是否有新版本
-        const response = await fetch('/api/version', {
-          cache: 'no-cache',
-          headers: {
-            'Cache-Control': 'no-cache, no-store, must-revalidate',
-            'Pragma': 'no-cache',
-            'Expires': '0'
-          }
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          const serverBuildTime = data.buildTime;
-
-          // 如果服务器构建时间比本地构建时间新，说明有更新
-          if (serverBuildTime > BUILD_TIME) {
-            setHasUpdate(true);
-            showUpdateNotification();
-          }
+        const response = await fetch('/api/version', { cache: 'no-store' });
+        if (!response.ok) return;
+        const { buildTime } = await response.json();
+        if (active && Number.isFinite(buildTime) && buildTime > BUILD_TIME) {
+          active = false;
+          showUpdateNotification();
         }
-      } catch (error) {
-        console.log('版本检查失败:', error);
+      } catch {
+        // Offline sessions keep their current version.
       }
     };
-
-    // 立即检查一次
-    if (BUILD_TIME > 0) {
-      checkForUpdates();
-    }
-
-    // 每 5 分钟检查一次
     const interval = setInterval(checkForUpdates, 5 * 60 * 1000);
-
-    // 监听 Service Worker 的更新事件
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.addEventListener('controllerchange', () => {
-        setHasUpdate(true);
-        showUpdateNotification();
-      });
-    }
-
-    return () => clearInterval(interval);
+    return () => { active = false; clearInterval(interval); };
   }, []);
 
   const showUpdateNotification = () => {

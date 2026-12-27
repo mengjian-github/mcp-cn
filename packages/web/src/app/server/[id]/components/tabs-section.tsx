@@ -1,9 +1,9 @@
-import { ServerInfo, ServerTool } from "@/schema";
+import { ServerInfo } from "@/schema";
 import { cn } from "@/utils/cn";
 import { FC } from "react";
 import { GuideSection } from "./guide-section";
 import { OverviewSection } from "./overview-section";
-import { ToolsSection } from "./tools-section";
+import { ToolsSection, type ToolsSectionProps } from "./tools-section";
 
 interface TabProps {
   id: string;
@@ -17,7 +17,7 @@ const Tab: FC<TabProps> = ({ label, isActive, onClick }) => {
     <button
       onClick={onClick}
       className={cn(
-        "px-4 py-3 text-sm font-medium transition-colors focus:outline-none",
+        "px-4 py-3 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600",
         isActive
           ? "border-b-2 border-blue-500 text-blue-600"
           : "border-b-2 border-transparent text-gray-600 hover:text-gray-900",
@@ -28,16 +28,15 @@ const Tab: FC<TabProps> = ({ label, isActive, onClick }) => {
   );
 };
 
-interface TabsSectionProps {
+interface TabsSectionProps extends ToolsSectionProps {
   server: ServerInfo;
-  tools: ServerTool[];
   activeTab: string;
   onTabChange: (tab: string) => void;
 }
 
 export const TabsSection: FC<TabsSectionProps> = ({
   server,
-  tools,
+  toolsQuery,
   activeTab,
   onTabChange,
 }) => {
@@ -48,7 +47,7 @@ export const TabsSection: FC<TabsSectionProps> = ({
   ].filter(Boolean) as { id: string; label: string }[];
 
   return (
-    <div className="flex-1">
+    <div className="min-w-0 flex-1">
       <div className="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden">
         <div className="px-4 border-b border-gray-200 flex">
           {tabs.map((tab) => (
@@ -63,11 +62,16 @@ export const TabsSection: FC<TabsSectionProps> = ({
             />
           ))}
         </div>
-        <div className="p-6">
+        <div className="p-6 [overflow-wrap:anywhere]">
           {activeTab === "overview" && (
-            <OverviewSection server={server} tools={tools} />
+            <OverviewSection
+              server={server}
+              tools={toolsQuery.isSuccess ? toolsQuery.data : []}
+            />
           )}
-          {activeTab === "usage" && <ToolsSection tools={tools} />}
+          {activeTab === "usage" && (
+            <ToolsSection toolsQuery={toolsQuery} />
+          )}
           {activeTab === "guide" && (
             <GuideSection url={server.introduction ?? ""} />
           )}

@@ -1,0 +1,21 @@
+{
+  "name": "mcp-cn",
+  "main": "packages/web/.open-next/worker.js",
+  "compatibility_date": "2026-01-01",
+  "compatibility_flags": [
+    "nodejs_compat",
+    "global_fetch_strictly_public"
+  ],
+  "assets": {
+    "directory": "packages/web/.open-next/assets",
+    "binding": "ASSETS"
+  },
+  "keep_vars": true,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "mcp-cn-db",
+      "database_id": "<MCP_DIRECTORY_D1_ID>"
+    }
+  ]
+}

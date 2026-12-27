@@ -1,34 +1,44 @@
-import { supabase } from "@/lib/supabase";
-import { ServerInfo } from "@/schema";
+import { quickInstallReady } from './installation';
+import type { ServerInfo } from '@/schema';
+import type { McpServerModel } from '@/types/server';
+import { listDirectory, workerDirectory } from './worker-directory';
+import { getSupabase } from './supabase';
 
-export interface ServerDirectoryResult {
-  servers: ServerInfo[];
-  error: string | null;
+export async function pageOfServers(page: number, size: number, keywords?: string) {
+  const db = workerDirectory();
+  const result = db
+    ? await listDirectory(db, keywords, page, size)
+    : await queryLegacy(page, size, keywords);
+  if (result.error || !result.data || result.count == null) throw new Error('Database unavailable');
+  return {
+    total: result.count,
+    servers: (result.data as McpServerModel[]).map(row => ({
+      ...row,
+      is_domestic: row.is_domestic === true || Number(row.is_domestic) === 1,
+      // Connection material is checked and returned by the detail endpoint only.
+      quickInstallReady: quickInstallReady(row),
+      connections: [],
+    })),
+  };
 }
 
-/**
- * 服务端加载 MCP 服务目录数据。
- * 与 /api/servers 路由使用相同的数据源与排序（按 use_count 降序，最多 100 条），
- * 失败时不抛出异常，交由调用方决定如何展示错误状态。
- */
-export async function loadServerDirectory(): Promise<ServerDirectoryResult> {
+async function queryLegacy(page: number, size: number, keywords?: string) {
+  let query = getSupabase().from('mcp_servers')
+    .select('*', { count: 'exact' })
+    .order('use_count', { ascending: false }).order('server_id');
+  if (keywords) {
+    const term = keywords.replace(/[%_,.()"*\\]/g, ' ').trim();
+    if (!term) return { data: [], count: 0, error: null };
+    query = query.or(`qualified_name.ilike.%${term}%,display_name.ilike.%${term}%`);
+  }
+  return query.range((page - 1) * size, page * size - 1);
+}
+
+export async function loadServerDirectory(): Promise<{ servers: ServerInfo[]; error: string | null }> {
   try {
-    const { data, error } = await supabase
-      .from("mcp_servers")
-      .select("*")
-      .order("use_count", { ascending: false })
-      .limit(100);
-
-    if (error) {
-      return { servers: [], error: error.message || "获取服务器列表失败" };
-    }
-
-    return { servers: (data ?? []) as ServerInfo[], error: null };
-  } catch (error) {
-    console.error("loadServerDirectory error:", error);
-    return {
-      servers: [],
-      error: error instanceof Error ? error.message : "获取服务器列表失败",
-    };
+    const { servers } = await pageOfServers(1, 100);
+    return { servers, error: null };
+  } catch {
+    return { servers: [], error: '服务目录暂不可用，请稍后重试。' };
   }
 }

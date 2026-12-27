@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 
 // 在构建时生成版本信息
-const BUILD_TIME = Date.now();
+const BUILD_TIME = Number(process.env.NEXT_PUBLIC_MCP_BUILD_TIME);
 const VERSION = process.env.npm_package_version || '1.0.0';
 
 export async function GET() {

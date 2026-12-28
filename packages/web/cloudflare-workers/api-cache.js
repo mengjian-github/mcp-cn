@@ -20,6 +20,12 @@ export default {
     const url = new URL(request.url);
     const pathname = url.pathname;
 
+    // Shipsite 统计事件由站点自己的 Worker 侧 Next.js 路由（/api/_site/events）处理：
+    // 直接回源，不再转发到 Vercel，避免线上 POST /api/_site/events 返回 404。
+    if (pathname.startsWith('/api/_site/')) {
+      return fetch(request);
+    }
+
     // 只处理API请求
     if (!pathname.startsWith('/api/')) {
       return fetch(request);

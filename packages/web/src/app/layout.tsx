@@ -11,6 +11,7 @@ import { Header } from "@/components/header";
 import { Toaster } from "@/components/toaster";
 import { Theme } from "@radix-ui/themes";
 import { Providers } from "../components/providers";
+import { AnalyticsScripts } from "@/utils/track";
 import VersionChecker from "@/components/VersionChecker";
 
 const inter = Inter({
@@ -234,6 +235,7 @@ export default function RootLayout({
           </Theme>
           <Toaster />
           <VersionChecker />
+          <AnalyticsScripts />
         </Providers>
       </body>
     </html>

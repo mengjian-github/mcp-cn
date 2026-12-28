@@ -76,6 +76,21 @@ const nextConfig = {
             key: 'Permissions-Policy',
             value: 'camera=(), microphone=(), geolocation=()',
           },
+          {
+            key: 'Content-Security-Policy',
+            value: [
+              "default-src 'self'",
+              "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://plausible.shipsolo.io https://www.clarity.ms https://www.googletagmanager.com https://static.cloudflareinsights.com",
+              "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+              "img-src 'self' data: blob: https://*.clarity.ms https://www.google-analytics.com https://*.google-analytics.com",
+              "font-src 'self' https://fonts.gstatic.com",
+              "connect-src 'self' https://plausible.shipsolo.io https://*.clarity.ms https://www.google-analytics.com https://*.google-analytics.com https://cloudflareinsights.com https://fonts.googleapis.com",
+              "frame-src https://www.googletagmanager.com",
+              "object-src 'none'",
+              "base-uri 'self'",
+              "frame-ancestors 'none'",
+            ].join('; '),
+          },
         ],
       },
       // API路由禁用缓存

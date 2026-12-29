@@ -219,9 +219,9 @@ export const Header = () => {
             />
           </div>
           <div className="ml-3">
-            <h1 className="text-gray-800 text-xl font-bold m-0 whitespace-nowrap">
+            <p className="text-gray-800 text-xl font-bold m-0 whitespace-nowrap">
               MCP Hub
-            </h1>
+            </p>
             <p className="text-xs text-gray-500 m-0 leading-3">中国版</p>
           </div>
         </Link>
@@ -295,9 +295,9 @@ export const Header = () => {
               />
             </div>
             <div className="ml-3">
-              <h1 className="text-gray-800 text-xl font-bold m-0 whitespace-nowrap">
+              <p className="text-gray-800 text-xl font-bold m-0 whitespace-nowrap">
                 MCP Hub
-              </h1>
+              </p>
               <p className="text-xs text-gray-500 m-0 leading-3">中国版</p>
             </div>
           </div>

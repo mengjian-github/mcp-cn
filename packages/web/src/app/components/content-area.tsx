@@ -33,7 +33,7 @@ const ServerGrid: FC<ServerGridProps> = ({ servers, title }) => {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
       >
-        <Heading size="4" className="text-gray-800">
+        <Heading as="h2" size="4" className="text-gray-800">
           {title}{" "}
           <span className="text-gray-400 text-sm ml-2">({servers.length})</span>
         </Heading>

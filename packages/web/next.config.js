@@ -12,6 +12,9 @@ const withMDX = createMDX({
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Resolve the same URL, title and description in the initial head for every client.
+  // The details page shares the metadata data lookup with its server render.
+  htmlLimitedBots: /.*/,
   pageExtensions: ["tsx", "ts", "jsx", "js", "md", "mdx"],
 
   // 性能优化

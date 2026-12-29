@@ -7,6 +7,7 @@ import { Flex } from "@radix-ui/themes";
 import { useEffect, useRef, useState } from "react";
 import { ContentArea } from "./content-area";
 import { HeroSection } from "./hero-section";
+import { McpAccessGuide } from "./mcp-access-guide";
 import { OneClickInstallBanner } from "./one-click-install-banner";
 
 interface DirectoryClientProps {
@@ -161,6 +162,15 @@ export function DirectoryClient({
           </Flex>
         </div>
       </section>
+
+      {/* 本地与远程 MCP 折叠指南：位于服务目录之后，复用现有搜索状态 */}
+      <McpAccessGuide
+        onSearchByPurpose={(keyword) => {
+          setSearchTerm(keyword);
+          resultsRef.current?.focus({ preventScroll: true });
+          resultsRef.current?.scrollIntoView({ block: "start" });
+        }}
+      />
     </div>
   );
 }

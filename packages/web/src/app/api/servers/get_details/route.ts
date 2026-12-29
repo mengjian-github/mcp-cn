@@ -1,11 +1,9 @@
-import { installation } from '@/lib/installation';
-import { workerDirectory, getEntry } from '@/lib/worker-directory';
-import { getSupabase, supabaseErrorResponse } from '@/lib/supabase';
+import { getServerDetail } from '@/app/server/[id]/data';
 import { GetMcpServerResponse } from '@/types/server';
 import { NextRequest, NextResponse } from 'next/server';
+import { supabaseErrorResponse } from '@/lib/supabase';
 /**
- * 获取服务器详情
- * 复制自McpServerService的getMcpServerDetails函数
+ * 获取服务器详情（复用详情页 SSR 的共享服务端查询）
  */
 export async function GET(
   request: NextRequest,
@@ -18,37 +16,33 @@ export async function GET(
     if (!qualifiedName && !/^[1-9][0-9]{0,14}$/.test(serverId)) {
       return NextResponse.json({ code: 400 }, { status: 400 });
     }
-    const { data, error, status } = await getDetailsConditional({ serverId, qualifiedName });
 
-    if (error) {
-      if (error.code === 'PGRST116') { // not found
-        const notFoundResponse = NextResponse.json(
-          {
-            code: 404,
-            message: '服务器不存在'
-          },
-          { status: 404 }
-        );
+    const { server, unavailable } = await getServerDetail({ serverId, qualifiedName });
 
-        // 404响应也不缓存
-        notFoundResponse.headers.set('Cache-Control', 'no-cache, no-store, must-revalidate');
-        notFoundResponse.headers.set('Pragma', 'no-cache');
-        notFoundResponse.headers.set('Expires', '0');
-
-        return notFoundResponse;
+    if (!server) {
+      if (unavailable) {
+        return supabaseErrorResponse(new Error('数据服务暂不可用'));
       }
-      return supabaseErrorResponse(error, status);
+      const notFoundResponse = NextResponse.json(
+        {
+          code: 404,
+          message: '服务器不存在'
+        },
+        { status: 404 }
+      );
+
+      // 404响应也不缓存
+      notFoundResponse.headers.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+      notFoundResponse.headers.set('Pragma', 'no-cache');
+      notFoundResponse.headers.set('Expires', '0');
+
+      return notFoundResponse;
     }
 
-    const connections = installation(data);
     const response: GetMcpServerResponse = {
       code: 0,
       message: 'success',
-      data: {
-        ...data,
-        connections: connections ?? [],
-        ...(!connections && { connectionsUnavailable: true }),
-      }
+      data: server
     };
 
     const nextResponse = NextResponse.json(response);
@@ -62,30 +56,4 @@ export async function GET(
   } catch (error) {
     return supabaseErrorResponse(error);
   }
-}
-
-/**
- * 根据条件查询服务器详情
- * @param params 查询参数
- * @param params.serverId 服务器ID
- * @param params.qualifiedName 服务器Qualified Name
- * @returns 服务器详情
- */
-const getDetailsConditional = async (params: { serverId: string, qualifiedName: string }) => {
-  const { serverId, qualifiedName } = params;
-  const db = workerDirectory();
-  if (db) return getEntry(db, qualifiedName, serverId);
-  const supabase = getSupabase();
-  if (qualifiedName) {
-    return await supabase
-      .from('mcp_servers')
-      .select('*')
-      .eq('qualified_name', qualifiedName)
-      .single();
-  }
-  return await supabase
-    .from('mcp_servers')
-    .select('*')
-    .eq('server_id', serverId)
-    .single();
 }

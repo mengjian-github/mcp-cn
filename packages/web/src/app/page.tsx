@@ -1,8 +1,16 @@
+import type { Metadata } from "next";
 import { ServerInfo } from "@/schema";
 import { loadServerDirectory } from "@/lib/server-directory";
 import { DirectoryClient } from "./components/directory-client";
 
 export const dynamic = "force-dynamic";
+
+// 首页显式声明自身规范链接（根布局不再统一设置 canonical）
+export const metadata: Metadata = {
+  alternates: {
+    canonical: "/",
+  },
+};
 
 /**
  * 首页（服务端组件）：在服务端加载 MCP 目录数据后注入客户端目录组件，

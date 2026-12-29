@@ -50,12 +50,8 @@ export const metadata: Metadata = {
     telephone: false,
   },
   metadataBase: new URL("https://mcp-cn.com"),
-  alternates: {
-    canonical: "/",
-    languages: {
-      "zh-CN": "/",
-    },
-  },
+  // 不在根布局强制 canonical，避免所有子路由继承首页规范链接；
+  // 各页面（首页、详情页、playground）在自身 metadata 中声明 canonical。
   openGraph: {
     type: "website",
     locale: "zh_CN",

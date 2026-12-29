@@ -15,7 +15,7 @@ export const Breadcrumb: FC<BreadcrumbProps> = ({ server }) => {
   return (
     <motion.div
       className="flex items-center mb-6 flex-wrap text-sm py-3"
-      initial={{ opacity: 0 }}
+      initial={false}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.3 }}
     >

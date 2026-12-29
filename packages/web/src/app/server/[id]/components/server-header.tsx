@@ -1,11 +1,12 @@
 import { ServerInfo } from "@/schema";
 import { getPackageName } from "@/utils";
-import { dayjsInstance } from "@/utils/dayjs";
+import { catalogDate } from "../detail-identity";
 import { motion, Variants } from "motion/react";
 import { FC } from "react";
 
 interface ServerHeaderProps {
   server: ServerInfo;
+  heading?: string;
   isLiked: boolean;
   onLikeToggle: () => void;
 }
@@ -13,7 +14,7 @@ interface ServerHeaderProps {
 /**
  * 服务器头部组件
  */
-export const ServerHeader: FC<ServerHeaderProps> = ({ server }) => {
+export const ServerHeader: FC<ServerHeaderProps> = ({ server, heading }) => {
   // 动画变体
   const containerVariants: Variants = {
     hidden: { opacity: 0, y: 10 },
@@ -29,18 +30,19 @@ export const ServerHeader: FC<ServerHeaderProps> = ({ server }) => {
   return (
     <motion.div
       className="flex justify-between items-start mb-8 flex-wrap gap-6"
-      initial="hidden"
+      initial={false}
       animate="visible"
       variants={containerVariants}
     >
-      <div className="flex-1 min-w-[300px]">
+      <div className="flex-1 min-w-0 [overflow-wrap:anywhere]">
         <div className="mb-4">
           <h1 className="text-2xl font-bold text-gray-800 mb-2">
-            {server.display_name}
+            {heading ?? server.display_name}
           </h1>
           <div className="flex items-center flex-wrap gap-3">
-            <span className="inline-block px-2 py-1 text-xs font-mono text-gray-600 bg-gray-100 border border-gray-200 rounded">
-              {getPackageName(server.package_url)}
+            <span className="inline-block max-w-full [overflow-wrap:anywhere] px-2 py-1 text-xs font-mono text-gray-600 bg-gray-100 border border-gray-200 rounded">
+              {server.package_url === "https://www.npmjs.com/package/" + server.qualified_name
+              ? getPackageName(server.package_url) : server.qualified_name}
             </span>
           </div>
         </div>
@@ -88,7 +90,7 @@ export const ServerHeader: FC<ServerHeaderProps> = ({ server }) => {
                 />
               </svg>
               <span>
-                发布时间：{dayjsInstance(server.created_at).fromNow()}
+                收录日期：{catalogDate(server.created_at)}
               </span>
             </div>
 
@@ -117,7 +119,7 @@ export const ServerHeader: FC<ServerHeaderProps> = ({ server }) => {
                 />
               </svg>
               <span>
-                更新时间：{dayjsInstance(server.updated_at).fromNow()}
+                记录日期：{catalogDate(server.updated_at)}
               </span>
             </div>
           </div>

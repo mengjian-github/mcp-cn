@@ -4,7 +4,7 @@ import { ServerInfo, ServerTool } from "@/schema";
 import { Text } from "@radix-ui/themes";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { FC, useState } from "react";
+import { FC, type ReactNode, useState } from "react";
 import { Breadcrumb } from "./components/breadcrumb";
 import { ServerHeader } from "./components/server-header";
 import { TabsSection } from "./components/tabs-section";
@@ -15,6 +15,10 @@ interface ServerDetailClientProps {
   initialData?: ServerInfo;
   /** 服务端数据源临时不可用时，交由客户端重新请求并可重试 */
   initialUnavailable: boolean;
+  children?: ReactNode;
+  lessonHeading?: string;
+  lessonLabel?: string;
+  lessonSummary?: string;
 }
 
 /**
@@ -24,6 +28,10 @@ export const ServerDetailClient: FC<ServerDetailClientProps> = ({
   serverId,
   initialData,
   initialUnavailable,
+  children,
+  lessonHeading,
+  lessonLabel,
+  lessonSummary,
 }) => {
   const router = useRouter();
 
@@ -140,11 +148,11 @@ export const ServerDetailClient: FC<ServerDetailClientProps> = ({
 
   if (serverQuery.isError && serverQuery.error.message !== "not_found") {
     return (
-      <main className="mx-auto max-w-xl p-10 text-center">
+      <section className="mx-auto max-w-xl p-10 text-center">
         <p role="status">暂时无法加载服务详情。</p>
         <button className="mt-4 underline" onClick={() => void serverQuery.refetch()}>重试</button>
         <button className="ml-6 underline" onClick={handleBackToHome}>返回首页</button>
-      </main>
+      </section>
     );
   }
 
@@ -167,6 +175,12 @@ export const ServerDetailClient: FC<ServerDetailClientProps> = ({
     );
   }
 
+  const matchesSource = !!children &&
+    initialData?.server_id === server.server_id &&
+    initialData?.qualified_name === server.qualified_name &&
+    initialData?.display_name === server.display_name &&
+    initialData?.package_url === server.package_url;
+
   return (
     <>
       {/* 结构化数据 JSON-LD */}
@@ -177,32 +191,14 @@ export const ServerDetailClient: FC<ServerDetailClientProps> = ({
             "@context": "https://schema.org",
             "@type": "SoftwareApplication",
             name: server.display_name,
-            description: server.description,
+            description: matchesSource && lessonSummary ? lessonSummary : server.description,
             url: `https://mcp-cn.com/server/${serverId}`,
             applicationCategory: "DeveloperApplication",
-            operatingSystem: ["Windows", "macOS", "Linux"],
-            softwareVersion: "latest",
-            author: {
-              "@type": "Person",
-              name: server.creator
-            },
             publisher: {
               "@type": "Organization",
-              name: "MCP Hub 中国"
+              name: "MCP Hub 中国",
             },
-            downloadUrl: server.package_url,
-            installUrl: server.package_url,
-            aggregateRating: server.use_count > 0 ? {
-              "@type": "AggregateRating",
-              ratingValue: "4.5",
-              reviewCount: Math.max(1, Math.floor(server.use_count / 10))
-            } : undefined,
-            interactionStatistic: {
-              "@type": "InteractionCounter",
-              interactionType: "https://schema.org/DownloadAction",
-              userInteractionCount: server.use_count
-            }
-          })
+          }).replace(/</g, "\\u003c"),
         }}
       />
 
@@ -211,18 +207,25 @@ export const ServerDetailClient: FC<ServerDetailClientProps> = ({
           <Breadcrumb server={server} onBackToHome={handleBackToHome} />
           <ServerHeader
             server={server}
+            heading={matchesSource ? lessonHeading : undefined}
             isLiked={isLiked}
             onLikeToggle={handleLikeToggle}
           />
 
+          {matchesSource && activeTab === "overview" && (
+            <a href="#field-guide" className="text-blue-700 underline">
+              {lessonLabel}
+            </a>
+          )}
           <div className="mt-6 flex flex-col lg:flex-row gap-6">
             <TabsSection
-              server={server}
+              server={matchesSource && lessonSummary ? { ...server, description: lessonSummary } : server}
               toolsQuery={toolsQuery}
               activeTab={activeTab}
               onTabChange={setActiveTab}
             />
           </div>
+          {matchesSource && activeTab === "overview" && children}
         </div>
       </div>
     </>

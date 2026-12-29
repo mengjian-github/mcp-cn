@@ -47,26 +47,6 @@ export function DirectoryClient({
     document.documentElement.className = theme === "light" ? "light-theme" : "";
   }, [theme]);
 
-  // SEO 优化：动态更新页面元数据
-  useEffect(() => {
-    if (typeof document !== "undefined" && servers.length > 0) {
-      const totalServers = servers.length;
-      const enhancedDescription = `MCP Hub 中国收录 ${totalServers} 个 MCP 服务。按用途搜索，查看可用工具、安装指引和所需配置。`;
-
-      const metaDescription = document.querySelector('meta[name="description"]');
-      if (metaDescription) {
-        metaDescription.setAttribute("content", enhancedDescription);
-      }
-
-      const ogDescription = document.querySelector(
-        'meta[property="og:description"]',
-      );
-      if (ogDescription) {
-        ogDescription.setAttribute("content", enhancedDescription);
-      }
-    }
-  }, [servers]);
-
   const handleClearFilters = () => {
     setSearchTerm("");
   };
@@ -132,7 +112,7 @@ export function DirectoryClient({
     <div className="relative min-h-screen">
       {servers.some(server => server.quickInstallReady) && <OneClickInstallBanner />}
       <HeroSection
-        title="MCP Hub 中国"
+        title="MCP Hub 中国 · MCP Hub China"
         description="按用途搜索 MCP 服务，查看工具说明、安装方式和所需配置。"
         stats={stats}
         searchTerm={searchTerm}

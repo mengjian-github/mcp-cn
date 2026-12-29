@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     default: "MCP Hub 中国 - 精选优质 MCP 服务平台",
     template: "%s | MCP Hub 中国"
   },
-  description: "MCP Hub 中国专注于精选优质 MCP 服务，不追求大而全，只推荐经过严格筛选的高质量工具。每个服务都经过人工测试验证，为开发者提供最佳的 AI 工具集成体验。",
+  description: "在 MCP Hub 中国按用途查找服务，对照软件包、配置要求和工具说明。遇到资料不完整的条目，可先核对原始来源。",
   keywords: [
     "MCP",
     "Model Context Protocol",
@@ -57,7 +57,7 @@ export const metadata: Metadata = {
     locale: "zh_CN",
     url: "https://mcp-cn.com",
     title: "MCP Hub 中国 - 精选优质 MCP 服务平台",
-    description: "精选优质 MCP 服务平台，不追求大而全，只推荐经过严格筛选的高质量工具。让 AI 应用真正强大。",
+    description: "按任务找 MCP 服务，核对工具说明、连接条件和资料来源。",
     siteName: "MCP Hub 中国",
     images: [
       {
@@ -69,7 +69,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "MCP Hub 中国 - 精选优质 MCP 服务平台",
-    description: "精选优质 MCP 服务平台，不追求大而全，只推荐经过严格筛选的高质量工具。让 AI 应用真正强大。",
+    description: "按任务找 MCP 服务，核对工具说明、连接条件和资料来源。",
     images: ["/logo.svg"],
   },
   robots: {
@@ -123,36 +123,6 @@ export default function RootLayout({
         <link rel="icon" type="image/svg+xml" href="/favicon-16x16.png.svg" sizes="16x16" />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" sizes="32x32" />
 
-        {/* 结构化数据 */}
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "WebSite",
-              name: "MCP Hub 中国",
-              description: "精选优质 MCP 服务平台，不追求大而全，只推荐最好用的",
-              url: "https://mcp-cn.com",
-              potentialAction: {
-                "@type": "SearchAction",
-                target: {
-                  "@type": "EntryPoint",
-                  urlTemplate: "https://mcp-cn.com/?search={search_term_string}"
-                },
-                "query-input": "required name=search_term_string"
-              },
-              publisher: {
-                "@type": "Organization",
-                name: "MCP Hub 中国",
-                url: "https://mcp-cn.com",
-                logo: {
-                  "@type": "ImageObject",
-                  url: "https://mcp-cn.com/logo.svg"
-                }
-              }
-            })
-          }}
-        />
         <script
           dangerouslySetInnerHTML={{
             __html: `

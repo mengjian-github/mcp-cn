@@ -26,13 +26,28 @@ export const OverviewSection: FC<OverviewSectionProps> = ({
   };
 
   return (
-    <motion.div className="w-full" initial="hidden" animate="visible">
+    <motion.div className="w-full" initial={false} animate="visible">
       <motion.div className="mb-6" variants={itemVariants}>
         <h2 className="flex items-center text-lg font-medium mb-4">
           <CubeIcon className="w-5 h-5 mr-2 text-blue-500" />
           描述
         </h2>
         <p className="text-gray-600 leading-relaxed">{server.description}</p>
+        <section className="mt-4 space-y-2 text-sm leading-6 text-gray-700" aria-label="核对服务来源">
+          <h2 className="font-medium text-gray-900">接入前先核对来源</h2>
+          <p>
+            目录中的 {server.display_name} 对应标识 {server.qualified_name}。
+            对照发布方说明，确认包名、适用客户端及所需权限。名称相似的条目可能连接不同的数据源。
+          </p>
+          {server.connectionsUnavailable || !server.connections.length ? (
+            <p>这里缺少完整的接入资料。请勿将其他同名服务的配置直接用于此条目，也不要把密钥发给对话助手。</p>
+          ) : (
+            <p>
+              本条目列出 {server.connections.length} 种连接配置。先确认自己的客户端支持对应方式，再用不含个人资料的样例核对返回值。
+              显示安装说明不能证明服务已在你的设备上运行。
+            </p>
+          )}
+        </section>
       </motion.div>
 
       <Separator.Root className="h-px w-full bg-gray-200 my-6" />

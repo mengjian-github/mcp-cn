@@ -42,7 +42,10 @@ export async function GET(
     const response: GetMcpServerResponse = {
       code: 0,
       message: 'success',
-      data: server
+      // server is the same persisted row (plus computed connections) that the
+      // detail contract describes; cast at the API boundary because the shared
+      // helper returns the narrower ServerInfo view used by the detail page.
+      data: server as unknown as GetMcpServerResponse['data']
     };
 
     const nextResponse = NextResponse.json(response);

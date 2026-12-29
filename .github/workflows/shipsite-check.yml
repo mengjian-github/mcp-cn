@@ -66,7 +66,7 @@ jobs:
           path: |
             ~/.shipsite/qa
             ~/.cache/ms-playwright
-          key: shipsite-qa-${{ runner.os }}-${{ runner.arch }}-1.8.97
+          key: shipsite-qa-${{ runner.os }}-${{ runner.arch }}-1.8.110
       - name: Restore the quality ruler's kept page measurements
         id: ruler-cache
         continue-on-error: true
@@ -82,7 +82,7 @@ jobs:
           SHIPSITE_VERSION_ID: ${{ inputs.version_id }}
           RULER_CACHE_FILE: ${{ github.workspace }}/.shipsite-ruler/ruler-routes.json
           RULER_CACHE_REUSE: "1"
-        run: npx -y --package https://shipsite.ai/link/shipsite-link-1.8.97.tgz shipsite-link --ci-check
+        run: npx -y --package https://shipsite.ai/link/shipsite-link-1.8.110.tgz shipsite-link --ci-check
       - name: Keep the quality ruler's page measurements
         if: ${{ always() && hashFiles('.shipsite-ruler/ruler-routes.json') != '' }}
         continue-on-error: true
@@ -154,7 +154,7 @@ jobs:
           path: |
             ~/.shipsite/qa
             ~/.cache/ms-playwright
-          key: shipsite-qa-${{ runner.os }}-${{ runner.arch }}-1.8.97
+          key: shipsite-qa-${{ runner.os }}-${{ runner.arch }}-1.8.110
       - name: Name this week's cache entry
         id: cache-week
         shell: bash
@@ -176,7 +176,7 @@ jobs:
           SHIPSITE_REPO_DIR: ${{ github.workspace }}/repo
           SHIPSITE_CHECK_ID: ${{ inputs.check_id }}
           SHIPSITE_VERSION_ID: ${{ inputs.version_id }}
-        run: npx -y --package https://shipsite.ai/link/shipsite-link-1.8.97.tgz shipsite-link --agent-session
+        run: npx -y --package https://shipsite.ai/link/shipsite-link-1.8.110.tgz shipsite-link --agent-session
       - name: See what is worth keeping
         id: keep
         if: ${{ always() && runner.environment == 'github-hosted' }}
@@ -246,14 +246,14 @@ jobs:
           path: |
             ~/.shipsite/qa
             ~/.cache/ms-playwright
-          key: shipsite-qa-${{ runner.os }}-${{ runner.arch }}-1.8.97
+          key: shipsite-qa-${{ runner.os }}-${{ runner.arch }}-1.8.110
       - name: Run the ShipSite read-only session
         env:
           SHIPSITE_REPO_DIR: ${{ github.workspace }}/repo
           SHIPSITE_CHECK_ID: ${{ inputs.check_id }}
           SHIPSITE_VERSION_ID: ${{ inputs.version_id }}
           SHIPSITE_SESSION_REPOSITORY_ACCESS: read
-        run: npx -y --package https://shipsite.ai/link/shipsite-link-1.8.97.tgz shipsite-link --agent-session
+        run: npx -y --package https://shipsite.ai/link/shipsite-link-1.8.110.tgz shipsite-link --agent-session
       - name: See what is worth keeping
         id: keep
         if: ${{ always() && runner.environment == 'github-hosted' }}

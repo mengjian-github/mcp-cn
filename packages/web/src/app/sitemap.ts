@@ -12,6 +12,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: base, changeFrequency: 'daily', priority: 1 },
     { url: base + '/playground', changeFrequency: 'weekly', priority: 0.8 },
+    { url: base + '/mcp-market', changeFrequency: 'weekly', priority: 0.8 },
     ...servers.map(server => {
       const date = Date.parse(server.updated_at || server.created_at);
       return {

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { FC } from "react";
 
 interface McpAccessGuideProps {
@@ -98,6 +99,16 @@ export const McpAccessGuide: FC<McpAccessGuideProps> = ({
             </div>
           </div>
         </details>
+        <p className="mt-4 text-sm leading-6 text-gray-600 [overflow-wrap:anywhere]">
+          想在不同 MCP 市场之间按用途、托管方式和上手门槛做选择？先阅读{" "}
+          <Link
+            href="/mcp-market"
+            className="font-medium text-blue-700 underline decoration-blue-300 underline-offset-4 transition-colors hover:text-blue-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+          >
+            MCP 市场选型指南
+          </Link>
+          ，再回来按用途查找服务。
+        </p>
       </div>
     </section>
   );

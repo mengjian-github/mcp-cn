@@ -26,7 +26,7 @@ export async function generateMetadata({
     title: { absolute: `${server.display_name} - MCP Hub 中国` },
     description: server.description,
     alternates: {
-      canonical: `/server/${id}`,
+      canonical: url,
     },
     openGraph: {
       url,

@@ -1,11 +1,14 @@
 import type { MetadataRoute } from 'next';
 import { pageOfServers } from '@/lib/server-directory';
+import { isPreviewDirectoryEnabled, pageOfPreviewServers } from '@/lib/preview-directory';
 
 export const dynamic = 'force-dynamic';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = 'https://mcp-cn.com';
-  const { servers } = await pageOfServers(1, 1000);
+  const { servers } = isPreviewDirectoryEnabled()
+    ? pageOfPreviewServers(1, 1000)
+    : await pageOfServers(1, 1000);
   return [
     { url: base, changeFrequency: 'daily', priority: 1 },
     { url: base + '/playground', changeFrequency: 'weekly', priority: 0.8 },

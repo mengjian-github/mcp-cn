@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 // 首页显式声明自身规范链接（根布局不再统一设置 canonical）
 export const metadata: Metadata = {
   alternates: {
-    canonical: "/",
+    canonical: "https://mcp-cn.com",
   },
 };
 

@@ -7,6 +7,12 @@ class SupabaseUnavailableError extends Error {
 
 // 仅在请求执行时读取配置，不保留失败的初始化结果。
 function createSupabaseClient(key: string | undefined) {
+  // An isolated preview must not initialize Supabase even if credentials are
+  // accidentally present. Fixture failures are handled without a data fallback.
+  if (process.env.MCP_PREVIEW_DIRECTORY === '1') {
+    throw new SupabaseUnavailableError();
+  }
+
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
   const apiKey = key?.trim();
   if (!url || !apiKey) {

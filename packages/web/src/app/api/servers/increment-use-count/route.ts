@@ -1,11 +1,19 @@
 import { workerDirectory, increment } from '@/lib/worker-directory';
 import { getSupabaseAdmin, supabaseErrorResponse } from '@/lib/supabase';
+import { isPreviewDirectoryEnabled, previewDirectoryHeaders } from '@/lib/preview-directory';
 import { NextRequest, NextResponse } from 'next/server';
 
 /**
  * 增加服务器使用次数
  */
 export async function POST(request: NextRequest) {
+  if (isPreviewDirectoryEnabled()) {
+    return NextResponse.json(
+      { code: 403, message: '预览目录为只读，不能修改使用次数。' },
+      { status: 403, headers: previewDirectoryHeaders },
+    );
+  }
+
   try {
     const body = await request.json();
     const { qualifiedName } = body;

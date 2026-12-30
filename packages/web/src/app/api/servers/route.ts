@@ -1,4 +1,10 @@
 import { pageOfServers } from '@/lib/server-directory';
+import {
+  isPreviewDirectoryEnabled,
+  pageOfPreviewServers,
+  previewDirectoryHeaders,
+  previewDirectoryUnavailableResponse,
+} from '@/lib/preview-directory';
 import { supabaseErrorResponse } from '@/lib/supabase';
 import { type NextRequest, NextResponse } from 'next/server';
 
@@ -12,6 +18,17 @@ export async function GET(request: NextRequest) {
       (keywords?.length ?? 0) > 128) {
     return NextResponse.json({ code: 400, message: '查询参数无效' }, { status: 400 });
   }
+  if (isPreviewDirectoryEnabled()) {
+    try {
+      const { servers, total } = pageOfPreviewServers(page, pageSize, keywords);
+      return NextResponse.json({
+        code: 0, message: 'success', data: servers, pagination: { total, page, pageSize }
+      }, { headers: previewDirectoryHeaders });
+    } catch {
+      return previewDirectoryUnavailableResponse();
+    }
+  }
+
   try {
     const { servers, total } = await pageOfServers(page, pageSize, keywords);
     return NextResponse.json({

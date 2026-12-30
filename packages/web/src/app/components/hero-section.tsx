@@ -104,6 +104,7 @@ export const HeroSection: FC<HeroSectionProps> = ({
               }}
             >
               <input
+                id="homepage-server-search"
                 ref={searchInput}
                 type="search"
                 name="search"

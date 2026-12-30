@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { ServerInfo } from "@/schema";
 import { loadServerDirectory } from "@/lib/server-directory";
+import { getPackageName } from "@/utils";
 import { DirectoryClient } from "./components/directory-client";
+import { PublisherVerificationGuide } from "./components/publisher-verification-guide";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +23,10 @@ export default async function HomePage() {
 
   const initialServers: ServerInfo[] = servers;
   const initialError: string | null = error;
+  const filesystemPackageName = "@modelcontextprotocol/server-filesystem";
+  const filesystemServer = initialServers.find(
+    (server) => getPackageName(server.package_url) === filesystemPackageName,
+  );
 
   // 生成热门服务列表用于结构化数据
   const popularServers = initialServers
@@ -127,6 +133,17 @@ export default async function HomePage() {
         initialServers={initialServers}
         initialError={initialError}
       />
+
+      {/* 仅在真实目录记录与完整包名严格匹配时展示唯一的 Filesystem 实例。 */}
+      {filesystemServer ? (
+        <PublisherVerificationGuide
+          serverId={filesystemServer.server_id}
+          displayName={filesystemServer.display_name}
+          publisher={filesystemServer.creator}
+          packageName={filesystemPackageName}
+          packageUrl={filesystemServer.package_url}
+        />
+      ) : null}
     </>
   );
 }

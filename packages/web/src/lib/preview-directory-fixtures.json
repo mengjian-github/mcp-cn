@@ -1,0 +1,44 @@
+{
+  "provenance": {
+    "listingPath": "packages/web/scripts/mcp-servers.json",
+    "packageName": "@modelcontextprotocol/server-filesystem",
+    "packageUrl": "https://www.npmjs.com/package/@modelcontextprotocol/server-filesystem",
+    "publisher": "Anthropic, PBC",
+    "packageScope": "@modelcontextprotocol",
+    "upstreamInstructions": "https://github.com/modelcontextprotocol/servers/tree/main/src/filesystem",
+    "operationalFields": "server_id, timestamps and use_count are deterministic preview-only operational values; display name, description, tags, package URL and stdio arguments come from the checked-in listing. The empty logo prevents third-party image requests."
+  },
+  "servers": [
+    {
+      "server_id": 900000000000001,
+      "qualified_name": "@modelcontextprotocol/server-filesystem",
+      "display_name": "文件系统",
+      "description": "文件系统操作的MCP服务器",
+      "creator": "Anthropic, PBC",
+      "package_url": "https://www.npmjs.com/package/@modelcontextprotocol/server-filesystem",
+      "introduction": "https://github.com/modelcontextprotocol/servers/tree/main/src/filesystem",
+      "logo": "",
+      "tag": "文件系统,文件管理,文件操作",
+      "type": 3,
+      "use_count": 0,
+      "created_at": "1970-01-01T00:00:00.000Z",
+      "updated_at": "1970-01-01T00:00:00.000Z",
+      "is_domestic": false,
+      "connectionsUnavailable": false,
+      "quickInstallReady": true,
+      "connections": [
+        {
+          "type": "stdio",
+          "config": {
+            "command": "npx",
+            "args": [
+              "-y",
+              "@modelcontextprotocol/server-filesystem",
+              "/tmp"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -2,6 +2,12 @@ import { getServerDetail } from '@/app/server/[id]/data';
 import { GetMcpServerResponse } from '@/types/server';
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseErrorResponse } from '@/lib/supabase';
+import {
+  getPreviewServer,
+  isPreviewDirectoryEnabled,
+  previewDirectoryHeaders,
+  previewDirectoryUnavailableResponse,
+} from '@/lib/preview-directory';
 /**
  * 获取服务器详情（复用详情页 SSR 的共享服务端查询）
  */
@@ -15,6 +21,26 @@ export async function GET(
 
     if (!qualifiedName && !/^[1-9][0-9]{0,14}$/.test(serverId)) {
       return NextResponse.json({ code: 400 }, { status: 400 });
+    }
+
+    if (isPreviewDirectoryEnabled()) {
+      try {
+        const previewServer = getPreviewServer({ serverId, qualifiedName });
+        if (!previewServer) {
+          return NextResponse.json(
+            { code: 404, message: '服务器不存在' },
+            { status: 404, headers: previewDirectoryHeaders },
+          );
+        }
+        const previewResponse: GetMcpServerResponse = {
+          code: 0,
+          message: 'success',
+          data: previewServer as unknown as GetMcpServerResponse['data'],
+        };
+        return NextResponse.json(previewResponse, { headers: previewDirectoryHeaders });
+      } catch {
+        return previewDirectoryUnavailableResponse();
+      }
     }
 
     const { server, unavailable } = await getServerDetail({ serverId, qualifiedName });

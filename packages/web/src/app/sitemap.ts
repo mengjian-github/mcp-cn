@@ -8,7 +8,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const { servers } = await pageOfServers(1, 1000);
   return [
     { url: base, changeFrequency: 'daily', priority: 1 },
-    { url: base + '/playground', changeFrequency: 'weekly', priority: 0.8 },
+    {
+      url: base + '/playground',
+      lastModified: new Date('2026-12-16T00:00:00.000Z'),
+      changeFrequency: 'weekly',
+      priority: 0.8,
+    },
     ...servers.map(server => {
       const date = Date.parse(server.updated_at || server.created_at);
       return {

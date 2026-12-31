@@ -12,6 +12,9 @@ import toast from "react-hot-toast";
 // 获取标签数量
 const TAG_COUNT = 2;
 
+// 高德地图条目的固定目录入口
+const AMAP_SERVER_ID = "82";
+
 // 常量定义
 const THOUSAND = 1000;
 
@@ -243,6 +246,16 @@ export const ServerCard: FC<ServerCardProps> = ({
                 </span>
               ))}
             </div>
+          )}
+
+          {/* 高德地图条目：目录卡片内的站内入口，锚文本与目标地址固定。 */}
+          {String(serverId) === AMAP_SERVER_ID && (
+            <Link
+              href={`/server/${AMAP_SERVER_ID}`}
+              className="relative z-10 inline-flex min-h-[44px] w-fit max-w-full items-center text-sm font-medium text-blue-600 underline underline-offset-4 hover:text-blue-700 focus-visible:outline focus-visible:outline-blue-600"
+            >
+              高德地图 mcp
+            </Link>
           )}
         </div>
       </div>

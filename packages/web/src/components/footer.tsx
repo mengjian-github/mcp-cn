@@ -155,13 +155,13 @@ export const Footer: FC = () => {
         {/* 底部版权和链接 */}
         <div className="mt-16 pt-8 border-t border-gray-200/60">
           <div className="flex flex-col lg:flex-row items-center justify-between gap-6">
-            <div className="flex items-center gap-2 text-sm text-gray-500">
-              <Text>© {new Date().getFullYear()} MCP Hub 中国</Text>
-              <span className="text-gray-300">•</span>
+            <div className="flex items-center justify-center gap-2 text-sm text-gray-500 whitespace-nowrap max-[355px]:flex-col max-[355px]:gap-1">
+              <Text>© MCP Hub 中国</Text>
+              <span className="text-gray-300 max-[355px]:hidden">•</span>
               <Text>让 AI 应用更强大</Text>
             </div>
             
-            <div className="flex items-center gap-6 text-sm">
+            <div className="grid grid-cols-2 items-center justify-items-center gap-x-6 gap-y-4 text-sm whitespace-nowrap sm:flex">
               <a 
                 href="https://github.com/mengjian-github/mcp-cn/blob/main/PRIVACY.md"
                 target="_blank"
@@ -171,7 +171,7 @@ export const Footer: FC = () => {
                 <Shield className="w-3 h-3 mr-1" />
                 隐私政策
               </a>
-              <span className="text-gray-300">•</span>
+              <span className="text-gray-300 hidden sm:inline">•</span>
               <a 
                 href="https://github.com/mengjian-github/mcp-cn/blob/main/TERMS.md"
                 target="_blank"
@@ -181,8 +181,8 @@ export const Footer: FC = () => {
                 <ScrollText className="w-3 h-3 mr-1" />
                 服务条款
               </a>
-              <span className="text-gray-300">•</span>
-              <span className="flex items-center gap-1 text-gray-500">
+              <span className="text-gray-300 hidden sm:inline">•</span>
+              <span className="flex items-center gap-1 text-gray-500 col-span-2">
                 Made with <Heart className="w-3 h-3 text-red-500" /> in China
               </span>
             </div>

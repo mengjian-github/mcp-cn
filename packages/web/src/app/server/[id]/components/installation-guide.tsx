@@ -30,7 +30,7 @@ const platformTabs = [
     value: "cursor",
     label: "Cursor",
     icon: (
-      <Avatar.Root className="w-4 h-4 rounded">
+      <Avatar.Root aria-hidden="true" className="w-4 h-4 rounded">
         <Avatar.Image
           className="h-full w-full object-cover"
           src={cursorPng.src}
@@ -45,6 +45,7 @@ const platformTabs = [
     label: "Claude Code",
     icon: (
       <svg
+        aria-hidden="true"
         className="w-4 h-4"
         viewBox="0 0 24 24"
         fill="none"
@@ -79,6 +80,7 @@ const platformTabs = [
     label: "Trae CN",
     icon: (
       <img
+        aria-hidden="true"
         src={
           "https://p-vcloud.byteimg.com/tos-cn-i-em5hxbkur4/bee984f94c914243ac6f996a5559e65d~tplv-em5hxbkur4-noop.image"
         }
@@ -92,6 +94,7 @@ const platformTabs = [
     label: "Trae Global",
     icon: (
       <img
+        aria-hidden="true"
         src={
           "https://p-vcloud.byteimg.com/tos-cn-i-em5hxbkur4/bee984f94c914243ac6f996a5559e65d~tplv-em5hxbkur4-noop.image"
         }
@@ -104,7 +107,7 @@ const platformTabs = [
     value: "cline",
     label: "Cline",
     icon: (
-      <Avatar.Root className="w-4 h-4 rounded">
+      <Avatar.Root aria-hidden="true" className="w-4 h-4 rounded">
         <Avatar.Image
           className="h-full w-full object-cover"
           src={clinesPng.src}
@@ -117,7 +120,7 @@ const platformTabs = [
   {
     value: "windsurf",
     label: "windsurf",
-    icon: <img src={windsurfSvg.src} alt="windsurf" className="w-4 h-4" />,
+    icon: <img aria-hidden="true" src={windsurfSvg.src} alt="windsurf" className="w-4 h-4" />,
   },
 ];
 
@@ -472,6 +475,7 @@ export const InstallationGuide: FC<InstallationGuideProps> = ({ server }) => {
         {/* 客户端选择器 */}
         <Tabs
           items={platformTabs}
+          className="client-switcher flex px-4 pt-2 bg-white border-b border-gray-100"
           value={activePlatform}
           onChange={(value) => {
             setActivePlatform(value as ClientType);

@@ -47,7 +47,7 @@ export async function GET(
 
     if (!server) {
       if (unavailable) {
-        return supabaseErrorResponse(new Error('数据服务暂不可用'));
+        return supabaseErrorResponse(new Error('数据服务暂不可用'), 503);
       }
       const notFoundResponse = NextResponse.json(
         {
